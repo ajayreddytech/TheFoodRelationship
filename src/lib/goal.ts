@@ -63,10 +63,10 @@ export function computeGoal(
   const mode = Math.abs(gapKcal) < 1 ? "hold" : gapKcal < 0 ? "lose" : "gain";
   const baseKcal = Math.abs(gapKcal);
 
-  // Counting restarts at the anchor (goal start or latest weigh-in) and begins the day before it, so the
-  // day before a goal or weigh-in is included. Only finished days count: today is still being filled in.
-  const anchor = lastWeighIn > since ? lastWeighIn : since;
-  const countFrom = addDays(anchor, -1);
+  // Counting restarts at the anchor. After a weigh-in it begins the day before it, so that day is included.
+  // A goal counts from its own start day. Only finished days count: today is still being filled in.
+  const fromWeighIn = lastWeighIn > since;
+  const countFrom = fromWeighIn ? addDays(lastWeighIn, -1) : since;
   const counted = Object.values(logs)
     .filter((l) => l.date >= countFrom && l.date < today && (l.submitted || dayIntake(l) > 0 || (l.expenditure || 0) > 0))
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -88,7 +88,7 @@ export function computeGoal(
   // Today is shown live in the daily log but is not counted in the bubble until it is over.
   const todayLog = logs[today];
   let liveDay: GoalDay | null = null;
-  if (todayLog && (todayLog.submitted || dayIntake(todayLog) > 0 || (todayLog.expenditure || 0) > 0)) {
+  if (today >= countFrom && todayLog && (todayLog.submitted || dayIntake(todayLog) > 0 || (todayLog.expenditure || 0) > 0)) {
     const { net, effect } = effectOf(todayLog);
     liveDay = { date: today, net, effect, remainingAfter: baseKcal - progress - effect };
   }

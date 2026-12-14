@@ -58,6 +58,8 @@ interface State {
   setPalette: (p: Palette) => void;
   setShowNibbles: (v: boolean) => void;
   setShowGyr: (v: boolean) => void;
+  /** Day the goal's energy count starts from (today or later). */
+  setGoalSince: (d: string) => void;
   setProfile: (p: Partial<Profile>) => void;
   getLog: (date: string) => DailyLog;
   patchLog: (date: string, patch: Partial<DailyLog>) => void;
@@ -221,6 +223,7 @@ export const useStore = create<State>()(
       setPalette: (palette) => { set({ palette }); const u = get().userId; if (u) sync(set, () => pushProfile(u, get().profile, prefsOf(get()))); },
       setShowNibbles: (showNibbles) => set({ showNibbles }),
       setShowGyr: (showGyr) => set({ showGyr }),
+      setGoalSince: (goalSince) => set({ goalSince }),
 
       setProfile: (patch) => {
         const profile = { ...get().profile, ...patch };

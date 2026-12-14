@@ -23,7 +23,6 @@ export function WeightView() {
   const conv = (kg: number) => (imperial ? kgToLb(kg) : kg);
   const [date, setDate] = useState(todayISO());
   const [val, setVal] = useState("");
-  const [target, setTarget] = useState(profile.targetWeightKg != null ? String(round(conv(profile.targetWeightKg), 1)) : "");
 
   const sorted = useMemo(() => [...weights].sort((a, b) => a.date.localeCompare(b.date)), [weights]);
   const logs = useStore((s) => s.logs);
@@ -66,7 +65,7 @@ export function WeightView() {
     <div className="space-y-4">
       <PageHeader title="Weight Tracking" subtitle="Logging weight updates BMI, BMR and calorie targets instantly." />
       <div className="grid gap-4 md:grid-cols-2">
-        <form className="card space-y-3" onSubmit={(e) => { e.preventDefault(); if (!valid) return; addWeight(date, round(imperial ? lbToKg(num) : num, 2)); setVal(""); }}>
+        <form className="card space-y-3 md:col-span-2" onSubmit={(e) => { e.preventDefault(); if (!valid) return; addWeight(date, round(imperial ? lbToKg(num) : num, 2)); setVal(""); }}>
           <h3 className="font-semibold">{toTitleCase("Log weight")}</h3>
           <div className="grid grid-cols-2 gap-2">
             <div><label className="label" htmlFor="wd">Date</label><input id="wd" type="date" max={todayISO()} className="input" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></div>
@@ -76,20 +75,11 @@ export function WeightView() {
             <button className="btn-primary" disabled={!valid}>Add</button>
             <div className="ml-auto flex rounded-xl bg-muted p-1 text-sm">
               {(["metric", "imperial"] as const).map((u) => (
-                <button type="button" key={u} onClick={() => { setProfile({ unitSystem: u }); setTarget(profile.targetWeightKg != null ? String(round(u === "imperial" ? kgToLb(profile.targetWeightKg) : profile.targetWeightKg, 1)) : ""); }}
+                <button type="button" key={u} onClick={() => setProfile({ unitSystem: u })}
                   className={`rounded-lg px-3 py-1 ${profile.unitSystem === u ? "bg-brand text-white" : "text-subtle"}`}>{u === "metric" ? "kg" : "lbs"}</button>))}
             </div>
           </div>
         </form>
-        <div className="card space-y-3">
-          <h3 className="font-semibold">{toTitleCase("Goal")}</h3>
-          <div className="flex items-end gap-2">
-            <div className="flex-1"><label className="label" htmlFor="tw">Target weight ({unit})</label><input id="tw" type="number" step="0.1" min="0" className="input" value={target} onChange={(e) => setTarget(e.target.value)} /></div>
-            <button className="btn-primary" onClick={() => { const n = Number(target); setProfile({ targetWeightKg: target !== "" && n > 0 ? round(imperial ? lbToKg(n) : n, 2) : null }); }}>Set</button>
-          </div>
-          {eta && <p className="text-sm text-subtle">{eta}</p>}
-          {latest && <p className="text-sm">Current: <b>{fmt(conv(latest.weightKg), 1)} {unit}</b>{tgt != null && <> · To goal: <b>{fmt(Math.abs(tgt - conv(latest.weightKg)), 1)} {unit}</b></>}</p>}
-        </div>
       </div>
 
       <div className="card space-y-3">

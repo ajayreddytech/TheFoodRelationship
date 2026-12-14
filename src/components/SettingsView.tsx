@@ -32,6 +32,16 @@ const ACTIVITY_LABELS: Record<ActivityLevel, string> = {
   sedentary: "Sedentary (little exercise)", light: "Light (1-3 days/wk)", moderate: "Moderate (3-5 days/wk)", active: "Active (6-7 days/wk)", very_active: "Very active (physical job + training)",
 };
 
+/** On/off switch: a sliding knob in a track; the track is brand-coloured when on. */
+function Switch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)}
+      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${checked ? "bg-brand" : "bg-muted"}`}>
+      <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${checked ? "translate-x-6" : "translate-x-1"}`} />
+    </button>
+  );
+}
+
 export function SettingsView() {
   const s = useStore();
   const { recipes, guide, addModule, renameModule, removeModule } = useContent();
@@ -110,18 +120,14 @@ export function SettingsView() {
             <div className="font-medium">No Nibbles</div>
             <p className="text-sm text-subtle">Shows the No Nibbles input in the log and its entries in the calendar and insights. Off hides it everywhere; saved data is kept.</p>
           </div>
-          <button aria-pressed={s.showNibbles} onClick={() => s.setShowNibbles(!s.showNibbles)} className={`btn-ghost ${s.showNibbles ? "ring-2 ring-fg" : ""}`}>
-            {s.showNibbles ? "On" : "Off"}
-          </button>
+          <Switch label="No Nibbles" checked={s.showNibbles} onChange={s.setShowNibbles} />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="font-medium">GYR</div>
             <p className="text-sm text-subtle">Shows the GYR input in the log and its colours in the calendar and insights. Off hides it everywhere; saved data is kept.</p>
           </div>
-          <button aria-pressed={s.showGyr} onClick={() => s.setShowGyr(!s.showGyr)} className={`btn-ghost ${s.showGyr ? "ring-2 ring-fg" : ""}`}>
-            {s.showGyr ? "On" : "Off"}
-          </button>
+          <Switch label="GYR" checked={s.showGyr} onChange={s.setShowGyr} />
         </div>
       </section>
 

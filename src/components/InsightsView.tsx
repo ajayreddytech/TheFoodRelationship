@@ -113,7 +113,7 @@ export function InsightsView() {
   const hw = windowFor(gran, anchor, 1);
   const today = todayISO();
 
-  const points = useMemo(() => dayPoints(logs, w.from, w.to), [logs, w.from, w.to]);
+  const points = useMemo(() => dayPoints(logs, w.from, w.to, { gyr: showGyr, nibbles: showNibbles }), [logs, w.from, w.to, showGyr, showNibbles]);
   const sum = useMemo(() => summarize(points.filter((p) => p.date <= today)), [points, today]);
   const tiles = useMemo(() => extraInsights(points.filter((p) => p.date <= today), profile).filter((t) => (showNibbles || t.id !== "nibstreak") && (showGyr || (t.id !== "greenstreak" && t.id !== "best"))), [points, profile, today, showNibbles, showGyr]);
   const pctOf = (n: number, t: number) => (t ? `${Math.round((n / t) * 100)}%` : "—");

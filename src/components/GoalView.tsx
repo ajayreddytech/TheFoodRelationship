@@ -167,12 +167,26 @@ function DayRow({ d, remainingLabel, live }: { d: GoalDay; remainingLabel: strin
   );
 }
 
+/** kg / lbs switch, the same one the Weight section uses. Saves the unit to the profile. */
+function UnitToggle({ imperial, onChange }: { imperial: boolean; onChange: (unit: "metric" | "imperial") => void }) {
+  return (
+    <div className="flex rounded-xl bg-muted p-1 text-sm" role="group" aria-label="Weight unit">
+      {(["metric", "imperial"] as const).map((u) => (
+        <button type="button" key={u} aria-pressed={imperial === (u === "imperial")} onClick={() => onChange(u)}
+          className={`rounded-lg px-3 py-1 ${imperial === (u === "imperial") ? "bg-brand text-white" : "text-subtle"}`}>{u === "metric" ? "kg" : "lbs"}</button>
+      ))}
+    </div>
+  );
+}
+
 /** Start (or restart) a goal: sets today's current weight and the target. Restarting from zero is the same action. */
 function GoalSetup({ imperial, unit, startValue, submitLabel }: { imperial: boolean; unit: string; startValue: string; submitLabel: string }) {
   const addWeight = useStore((s) => s.addWeight);
   const setProfile = useStore((s) => s.setProfile);
+  const setGoalSince = useStore((s) => s.setGoalSince);
   const [current, setCurrent] = useState(startValue);
   const [target, setTarget] = useState("");
+  const [startDay, setStartDay] = useState(todayISO);
   const [error, setError] = useState<string | null>(null);
 
   function start(e: FormEvent) {
@@ -187,14 +201,30 @@ function GoalSetup({ imperial, unit, startValue, submitLabel }: { imperial: bool
       setError("Goal weight must be different from your current weight.");
       return;
     }
+    if (!startDay || startDay < todayISO()) {
+      setError("Pick today or a later date to start from.");
+      return;
+    }
     // A fresh weigh-in anchors the count, so progress starts from zero today.
     addWeight(todayISO(), round(imperial ? lbToKg(c) : c, 2));
     setProfile({ targetWeightKg: round(imperial ? lbToKg(t) : t, 2) });
+    // The energy count starts on the chosen day (never a past day).
+    setGoalSince(startDay);
     setError(null);
+  }
+
+  // Switching unit converts the numbers already typed, so the same weights stay in place.
+  function switchUnit(u: "metric" | "imperial") {
+    if (u === (imperial ? "imperial" : "metric")) return;
+    const convert = (v: string) => (v === "" || !(Number(v) > 0) ? v : String(round(u === "imperial" ? kgToLb(Number(v)) : lbToKg(Number(v)), 1)));
+    setCurrent(convert(current));
+    setTarget(convert(target));
+    setProfile({ unitSystem: u });
   }
 
   return (
     <form className="space-y-3" onSubmit={start}>
+      <div className="flex justify-end"><UnitToggle imperial={imperial} onChange={switchUnit} /></div>
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="label" htmlFor="goal-current">Current weight ({unit})</label>
@@ -204,6 +234,10 @@ function GoalSetup({ imperial, unit, startValue, submitLabel }: { imperial: bool
           <label className="label" htmlFor="goal-target">Goal weight ({unit})</label>
           <input id="goal-target" type="number" step="0.1" min="0" className="input" value={target} onChange={(e) => setTarget(e.target.value)} />
         </div>
+      </div>
+      <div>
+        <label className="label" htmlFor="goal-start">Starting from</label>
+        <input id="goal-start" type="date" min={todayISO()} className="input" value={startDay} onChange={(e) => setStartDay(e.target.value)} />
       </div>
       {error && <p className="text-sm text-bad">{error}</p>}
       <button type="submit" className="btn-primary w-full">{submitLabel}</button>
@@ -282,9 +316,12 @@ export function GoalView() {
         subtitle={`${fmt(conv(snap.current), 1)} ${unit} now → ${fmt(conv(snap.target), 1)} ${unit} target`}
         icon={<GoalBoardIcon size={18} />}
         right={
-          <button type="button" className="btn-ghost px-3 py-1.5 text-xs" onClick={resetGoal}>
-            <RotateCcw size={14} /> Reset
-          </button>
+          <div className="flex items-center gap-2">
+            <UnitToggle imperial={imperial} onChange={(u) => setProfile({ unitSystem: u })} />
+            <button type="button" className="btn-ghost px-3 py-1.5 text-xs" onClick={resetGoal}>
+              <RotateCcw size={14} /> Reset
+            </button>
+          </div>
         }
       >
         <GoalCircle remaining={snap.remainingKcal} base={snap.baseKcal} reached={snap.reached} wrong={snap.wrong} />

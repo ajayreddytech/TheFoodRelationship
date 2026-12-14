@@ -15,12 +15,14 @@ const defaultRecipes = (): RecipeCategory[] => [
   { id: "try", title: "Try", emoji: "🧪", items: [...TRY_IDEAS] },
 ];
 
+const PROPORTIONS_SUBTITLE = "Trailblazers follow for peak performance";
+
 const tipsSection = (points: string[]): GuideSection => ({ id: "tips", title: "Tips", subtitle: "Small habits that make it easier", emoji: "💡", points });
 
 const defaultGuide = (): GuideSection[] => [
   ...clone(GUIDE_SECTIONS),
   tipsSection([...RECIPE_TIPS]),
-  { id: "proportions", title: "Proportions & Week Plan", subtitle: "What the trailblazers follow for peak performance", emoji: "🎯", points: [...PROPORTIONS, `Week plan: ${WEEK_PLAN}`] },
+  { id: "proportions", title: "Proportions & Week Plan", subtitle: PROPORTIONS_SUBTITLE, emoji: "🎯", points: [...PROPORTIONS, `Week plan: ${WEEK_PLAN}`] },
 ];
 
 type List = "recipes" | "guide";
@@ -137,14 +139,15 @@ export const useContent = create<ContentState>()(
     },
     {
       name: "tfr-content-v1",
-      version: 2,
+      version: 3,
       partialize: (s) => pick(s),
       // v1 kept Tips under Recipes and had no plans; Tips now live in the Guide.
       migrate: (persisted) => {
         const p = (persisted ?? {}) as Partial<ContentData>;
         const recipes = p.recipes ?? defaultRecipes();
         const tips = recipes.find((c) => c.id === "tips");
-        const guide = p.guide ?? defaultGuide();
+        // v3: the Proportions subtitle was shortened; saved copies get the new text too.
+        const guide = (p.guide ?? defaultGuide()).map((g) => (g.id === "proportions" ? { ...g, subtitle: PROPORTIONS_SUBTITLE } : g));
         if (tips && !guide.some((g) => g.id === "tips")) guide.splice(Math.max(0, guide.length - 1), 0, tipsSection(tips.items));
         return { plans: {}, faqs: clone(FAQS), ...p, recipes: recipes.filter((c) => c.id !== "tips"), guide } as ContentState;
       },

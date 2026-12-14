@@ -102,6 +102,8 @@ export function LogView() {
   const [planProfile, setPlanProfile] = useState(false);
   /** A saved entry (kept on this device) being confirmed; it is removed only once confirmed. */
   const [pendingReview, setPendingReview] = useState<PendingMeal | null>(null);
+  /** The whole Meals dropdown; starts closed. */
+  const [mealsOpen, setMealsOpen] = useState(false);
 
   const planItems = useContent((st) => st.plans[todayISO()]) ?? [];
   const planCal = planItems.reduce((a, i) => a + i.calories, 0);
@@ -205,8 +207,10 @@ export function LogView() {
       </div>
       <PendingMeals canAutoOpen={!parsed && !multi && !pendingReview} onReview={reviewPending} />
       {/* Meals: two columns, filled top to bottom */}
-      <Section title="Meals" subtitle="Tap the mic or type below — meals land in the right bucket" icon={<Utensils size={18} />}>
-        <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
+      <Section title="Meals" subtitle="Tap the mic or type below — meals land in the right bucket" icon={<Utensils size={18} />} collapsed={!mealsOpen}
+        expanded={mealsOpen} onHeaderClick={() => setMealsOpen((o) => !o)}
+        right={<ChevronDown size={18} className={`shrink-0 text-subtle transition ${mealsOpen ? "rotate-180" : ""}`} />}>
+        {mealsOpen && <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
           {[MEAL_BUCKETS.slice(0, 4), MEAL_BUCKETS.slice(4)].map((col, ci) => (
             <div key={ci} className="min-w-0 space-y-3">
               {col.map((b) => {
@@ -229,7 +233,7 @@ export function LogView() {
               })}
             </div>
           ))}
-        </div>
+        </div>}
       </Section>
       {/* Inputs + targets */}
       <div className="grid items-start gap-5 lg:grid-cols-2">

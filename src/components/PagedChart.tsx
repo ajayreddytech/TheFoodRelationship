@@ -6,6 +6,7 @@ import type { DailyLog } from "@/lib/types";
 import { DayPoint, dayPoints } from "@/lib/analytics";
 import { Gran, buildSeries, shiftAnchor, windowFor } from "@/lib/period";
 import { ChartCard } from "./charts";
+import { useStore } from "@/lib/store";
 
 /** How many earlier periods each paged chart keeps for scrolling back. */
 const HISTORY: Record<Gran, number> = { day: 14, week: 12, month: 12, year: 5 };
@@ -31,16 +32,17 @@ interface Props {
  */
 export function PagedChart({ logs, gran, anchor, title, subtitle, icon, color, unit, decimals, pick, goal, goalLabel }: Props) {
   const track = useRef<HTMLDivElement>(null);
+  const { showGyr, showNibbles } = useStore();
   const pages = useMemo(() => {
     // Anchors run oldest to newest, ending on the current period.
     const anchors = [anchor];
     for (let i = 1; i < HISTORY[gran]; i++) anchors.unshift(shiftAnchor(gran, anchors[0], -1));
     return anchors.map((a) => {
       const w = windowFor(gran, a, 7);
-      const byDate = new Map(dayPoints(logs, w.from, w.to).map((p) => [p.date, p]));
+      const byDate = new Map(dayPoints(logs, w.from, w.to, { gyr: showGyr, nibbles: showNibbles }).map((p) => [p.date, p]));
       return { label: w.label, data: buildSeries(w, (d) => { const p = byDate.get(d); return p ? pick(p) : null; }) };
     });
-  }, [logs, gran, anchor, pick]);
+  }, [logs, gran, anchor, pick, showGyr, showNibbles]);
 
   // Open on the current period whenever the period or the anchor changes.
   useEffect(() => {

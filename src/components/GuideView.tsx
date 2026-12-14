@@ -4,11 +4,14 @@ import { useState } from "react";
 import { Check, ChevronDown, HelpCircle, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useContent } from "@/lib/contentStore";
 import { PageHeader, Section } from "./ui";
-import { EditableList } from "./EditableList";
+import { EditableList, EditToggle } from "./EditableList";
+import { CenterSelect } from "./CenterSelect";
+import { accentFor } from "@/lib/sectionTheme";
 
 export function GuideView() {
   const { guide, faqs, addItem, editItem, removeItem, addFaq, editFaq, removeFaq } = useContent();
   const [tab, setTab] = useState<string>(guide[0]?.id ?? "faq");
+  const [listManage, setListManage] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
   const [manage, setManage] = useState(false);
   const [edit, setEdit] = useState<{ i: number | null; q: string; a: string } | null>(null);
@@ -24,26 +27,23 @@ export function GuideView() {
     <div className="space-y-5 pb-10">
       <PageHeader title="Guide" subtitle="Safe practices, true satvik food, how the best eat, proportions, and answers to “what if”" />
 
-      <div role="tablist" aria-label="Guide sections" className="flex flex-wrap gap-2">
-        {[...guide.map((s) => ({ id: s.id, label: `${s.emoji} ${s.title}` })), { id: "faq", label: "❓ What if (FAQ)" }].map((t) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-            className={`rounded-full border px-4 py-2 text-sm font-medium transition ${tab === t.id ? "border-transparent bg-brand text-white shadow-lg shadow-brand/30" : "border-line bg-surface hover:bg-muted"}`}>{t.label}</button>
-        ))}
-      </div>
+      <CenterSelect label="Guide sections" value={tab} onChange={setTab} accent={accentFor(section ? section.emoji : "❓")}
+        options={[...guide.map((s) => ({ id: s.id, label: `${s.emoji} ${s.title}` })), { id: "faq", label: "❓ What if (FAQ)" }]} />
 
       {section ? (
-        <Section title={section.title} subtitle={section.subtitle} icon={<span aria-hidden>{section.emoji}</span>}>
-          <EditableList numbered layout="md:grid-cols-2" items={section.points} placeholder="Add a new point…"
+        <Section title={section.title} subtitle={section.subtitle} icon={<span aria-hidden>{section.emoji}</span>} accent={accentFor(section.emoji)}
+          right={<EditToggle manage={listManage} onToggle={() => setListManage((m) => !m)} />}>
+          <EditableList numbered toolbar={false} manage={listManage} onManageChange={setListManage} layout="md:grid-cols-2" items={section.points} placeholder="Add a new point…"
             onAdd={(t) => addItem("guide", section.id, t)} onEdit={(i, t) => editItem("guide", section.id, i, t)} onRemove={(i) => removeItem("guide", section.id, i)} />
         </Section>
       ) : (
-        <Section title="What if…" subtitle="Quick answers for tricky moments" icon={<HelpCircle size={18} />}
+        <Section title="What if…" subtitle="Quick answers for tricky moments" icon={<HelpCircle size={18} />} accent={accentFor("❓")}
           right={manage ? (
           <div className="flex gap-2">
             <button className="btn-ghost !py-1.5" onClick={() => setEdit({ i: null, q: "", a: "" })}><Plus size={14} />Add</button>
             <button className="btn-primary !py-1.5" onClick={() => { setManage(false); setEdit(null); }}><Check size={14} />Done</button>
           </div>
-        ) : <button className="btn-ghost !py-1.5" onClick={() => setManage(true)}><Pencil size={14} />Edit</button>}>
+        ) : <button type="button" aria-label="Edit" title="Edit" className="grid h-9 w-9 place-items-center rounded-xl text-subtle transition hover:bg-muted hover:text-fg active:scale-90" onClick={() => setManage(true)}><Pencil size={16} /></button>}>
           {manage && edit && (
             <div className="mb-3 space-y-2 rounded-xl border border-brand/40 bg-muted/40 p-3">
               <input aria-label="Question" autoFocus className="input" placeholder="What if…" value={edit.q} onChange={(e) => setEdit({ ...edit, q: e.target.value })} />

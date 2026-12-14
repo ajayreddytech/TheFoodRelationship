@@ -51,12 +51,13 @@ export function CalendarView() {
 
   const activeSel = gran === "day" ? anchor : sel;
   const selLog = activeSel ? logs[activeSel] : undefined;
-  const filled = isLogged(selLog);
+  const tracking = { gyr: showGyr, nibbles: showNibbles };
+  const filled = isLogged(selLog, tracking);
   const go = (d: string) => { setDate(d); setView("log"); };
 
   const renderCell = (d: string) => {
     const l = logs[d];
-    const has = isLogged(l);
+    const has = isLogged(l, tracking);
     const g = showGyr && has && l.gyr ? GYR_STYLE[l.gyr] : null;
     return (
       <div key={d} role="button" tabIndex={0} aria-label={d} aria-pressed={activeSel === d}
@@ -115,7 +116,7 @@ export function CalendarView() {
                     {monthCells(y, m).map((d, i) => {
                       if (!d) return <div key={i} />;
                       const l = logs[d];
-                      const g = isLogged(l) && showGyr && l.gyr ? CELL[l.gyr] : "bg-muted/40";
+                      const g = isLogged(l, tracking) && showGyr && l.gyr ? CELL[l.gyr] : "bg-muted/40";
                       return (
                         <button key={d} aria-label={d} aria-pressed={sel === d} onClick={() => setSel(sel === d ? null : d)}
                           className={`grid aspect-square place-items-center rounded-md border text-[9px] leading-none ${sel === d ? "!border-brand ring-1 ring-brand" : "border-transparent"} ${g} ${d === today ? "font-extrabold underline" : ""} ${d > today ? "opacity-60" : ""}`}>

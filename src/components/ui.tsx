@@ -21,12 +21,15 @@ export function PageHeader({ title, subtitle, right }: { title: string; subtitle
 }
 
 /** A clearly bounded block with a tinted header strip. */
-export function Section({ title, subtitle, icon, right, children, className = "", collapsed = false }: { title: string; subtitle?: string; icon?: ReactNode; right?: ReactNode; children: ReactNode; className?: string; collapsed?: boolean }) {
+/** `accent` (a hex colour) recolours the whole section: border, header, icon and body. Without it the section uses brand green. */
+export function Section({ title, subtitle, icon, right, children, className = "", collapsed = false, onHeaderClick, expanded, accent }: { title: string; subtitle?: string; icon?: ReactNode; right?: ReactNode; children: ReactNode; className?: string; collapsed?: boolean; onHeaderClick?: () => void; expanded?: boolean; accent?: string }) {
   return (
-    <section className={`overflow-hidden rounded-3xl border border-line bg-surface/90 shadow-sm backdrop-blur-sm ${className}`}>
-      <div className={`flex items-center justify-between gap-3 ${collapsed ? "" : "border-b border-line"} bg-gradient-to-r from-brand/15 via-brand/5 to-transparent px-4 py-3 sm:px-5`}>
+    <section className={`overflow-hidden rounded-3xl border border-line bg-surface/90 shadow-sm backdrop-blur-sm ${className}`} style={accent ? { borderColor: `${accent}66` } : undefined}>
+      <div role={onHeaderClick ? "button" : undefined} aria-expanded={onHeaderClick ? expanded : undefined} onClick={onHeaderClick}
+        style={accent ? { backgroundImage: `linear-gradient(90deg, ${accent}40, ${accent}14 60%, transparent)` } : undefined}
+        className={`flex items-center justify-between gap-3 ${collapsed ? "" : "border-b border-line"} bg-gradient-to-r from-brand/15 via-brand/5 to-transparent px-4 py-3 sm:px-5 ${onHeaderClick ? "cursor-pointer select-none" : ""}`}>
         <div className="flex items-center gap-3">
-          {icon && <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand/15 text-brand">{icon}</span>}
+          {icon && <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand/15 text-brand" style={accent ? { backgroundColor: `${accent}26`, color: accent } : undefined}>{icon}</span>}
           <div>
             <h2 className="font-semibold leading-tight">{toTitleCase(title)}</h2>
             {subtitle && <p className="text-xs text-subtle">{subtitle}</p>}
@@ -34,7 +37,7 @@ export function Section({ title, subtitle, icon, right, children, className = ""
         </div>
         {right}
       </div>
-      {!collapsed && <div className="p-4 sm:p-5">{children}</div>}
+      {!collapsed && <div className="p-4 sm:p-5" style={accent ? { backgroundColor: `${accent}0d` } : undefined}>{children}</div>}
     </section>
   );
 }

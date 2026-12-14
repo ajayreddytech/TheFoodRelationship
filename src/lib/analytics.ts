@@ -19,14 +19,18 @@ export interface DayPoint {
   logged: boolean;
 }
 
-/** A day counts as "logged" only if it has something recorded. */
-export const isLogged = (l?: DailyLog): l is DailyLog =>
-  !!l && (l.submitted || l.fasted || l.meals.length > 0 || l.expenditure > 0 || l.hydrationL > 0 || l.gyr != null || l.nibbles != null);
+/** Which optional trackers are switched on. When one is off, its saved values are ignored everywhere (data is kept). */
+export interface Tracking { gyr: boolean; nibbles: boolean }
+const ALL_TRACKING: Tracking = { gyr: true, nibbles: true };
 
-export function dayPoints(logs: Record<string, DailyLog>, from: string, to: string): DayPoint[] {
+/** A day counts as "logged" only if it has something recorded (GYR / Nibbles count only while their tracker is on). */
+export const isLogged = (l?: DailyLog, t: Tracking = ALL_TRACKING): l is DailyLog =>
+  !!l && (l.submitted || l.fasted || l.meals.length > 0 || l.expenditure > 0 || l.hydrationL > 0 || (t.gyr && l.gyr != null) || (t.nibbles && l.nibbles != null));
+
+export function dayPoints(logs: Record<string, DailyLog>, from: string, to: string, t: Tracking = ALL_TRACKING): DayPoint[] {
   return datesBetween(from, to).map((date) => {
     const l = logs[date];
-    if (!isLogged(l)) return { date, intake: null, expenditure: null, hydration: null, fasting: null, eating: null, gyr: null, nibbles: null, fasted: false, logged: false };
+    if (!isLogged(l, t)) return { date, intake: null, expenditure: null, hydration: null, fasting: null, eating: null, gyr: null, nibbles: null, fasted: false, logged: false };
     const hasIntake = l.meals.length > 0 || l.fasted;
     return {
       date,
@@ -35,8 +39,8 @@ export function dayPoints(logs: Record<string, DailyLog>, from: string, to: stri
       hydration: l.hydrationL,
       fasting: dayFastingHours(l),
       eating: l.fasted ? 0 : fastingStats(l.firstMealAt, l.lastMealAt).eatingH,
-      gyr: l.gyr,
-      nibbles: l.nibbles,
+      gyr: t.gyr ? l.gyr : null,
+      nibbles: t.nibbles ? l.nibbles : null,
       fasted: l.fasted,
       logged: true,
     };
