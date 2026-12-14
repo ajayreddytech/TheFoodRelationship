@@ -40,6 +40,8 @@ interface State {
   goalSince: string | null;
   /** Show the "No Nibbles" tracking throughout the app (off by default; kept on this device). */
   showNibbles: boolean;
+  /** Show the GYR tracking throughout the app (on by default; kept on this device). */
+  showGyr: boolean;
   /** Ids/dates known to exist on the server. A synced item that vanishes remotely was deleted on another device. */
   syncedBatchIds: string[];
   syncedDrafts: string[];
@@ -55,6 +57,7 @@ interface State {
   setTheme: (t: Theme) => void;
   setPalette: (p: Palette) => void;
   setShowNibbles: (v: boolean) => void;
+  setShowGyr: (v: boolean) => void;
   setProfile: (p: Partial<Profile>) => void;
   getLog: (date: string) => DailyLog;
   patchLog: (date: string, patch: Partial<DailyLog>) => void;
@@ -203,6 +206,7 @@ export const useStore = create<State>()(
       routineChecks: {},
       goalSince: null,
       showNibbles: false,
+      showGyr: true,
       syncedBatchIds: [],
       syncedDrafts: [],
       syncedWeights: [],
@@ -216,6 +220,7 @@ export const useStore = create<State>()(
       setTheme: (theme) => { set({ theme }); const u = get().userId; if (u) sync(set, () => pushProfile(u, get().profile, prefsOf(get()))); },
       setPalette: (palette) => { set({ palette }); const u = get().userId; if (u) sync(set, () => pushProfile(u, get().profile, prefsOf(get()))); },
       setShowNibbles: (showNibbles) => set({ showNibbles }),
+      setShowGyr: (showGyr) => set({ showGyr }),
 
       setProfile: (patch) => {
         const profile = { ...get().profile, ...patch };
@@ -500,7 +505,7 @@ export const useStore = create<State>()(
       name: "thefoodrelationship-v1",
       partialize: (s) => ({
         theme: s.theme, palette: s.palette, profile: s.profile, logs: s.logs, weights: s.weights, batches: s.batches,
-        routine: s.routine, routineChecks: s.routineChecks, goalSince: s.goalSince, showNibbles: s.showNibbles,
+        routine: s.routine, routineChecks: s.routineChecks, goalSince: s.goalSince, showNibbles: s.showNibbles, showGyr: s.showGyr,
         syncedBatchIds: s.syncedBatchIds, syncedDrafts: s.syncedDrafts, syncedWeights: s.syncedWeights, deletedBatchIds: s.deletedBatchIds,
       }),
       // Logs saved by older versions lack newer fields.

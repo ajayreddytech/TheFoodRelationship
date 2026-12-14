@@ -106,7 +106,7 @@ function Stat({ kind, label, value, sub }: { kind?: MetricKind; label: string; v
 }
 
 export function InsightsView() {
-  const { logs, profile, showNibbles } = useStore();
+  const { logs, profile, showNibbles, showGyr } = useStore();
   const [gran, setGran] = useState<Gran>("week");
   const [anchor, setAnchor] = useState(todayISO());
   const w = windowFor(gran, anchor, 7);
@@ -115,7 +115,7 @@ export function InsightsView() {
 
   const points = useMemo(() => dayPoints(logs, w.from, w.to), [logs, w.from, w.to]);
   const sum = useMemo(() => summarize(points.filter((p) => p.date <= today)), [points, today]);
-  const tiles = useMemo(() => extraInsights(points.filter((p) => p.date <= today), profile).filter((t) => showNibbles || t.id !== "nibstreak"), [points, profile, today, showNibbles]);
+  const tiles = useMemo(() => extraInsights(points.filter((p) => p.date <= today), profile).filter((t) => (showNibbles || t.id !== "nibstreak") && (showGyr || (t.id !== "greenstreak" && t.id !== "best"))), [points, profile, today, showNibbles, showGyr]);
   const pctOf = (n: number, t: number) => (t ? `${Math.round((n / t) * 100)}%` : "—");
   const days = (n: number | null, d = 0, u = "") => (n == null ? "—" : `${fmt(n, d)}${u}`);
 
@@ -129,9 +129,13 @@ export function InsightsView() {
         <Stat kind="expenditure" label="Avg expenditure" value={days(sum.avgExpenditure, 0, " kcal")} />
         <Stat kind="hydration" label="Avg hydration" value={days(sum.avgHydration, 1, " L")} />
         <Stat kind="fast" label="Avg fasting" value={days(sum.avgFasting, 1, " h")} />
-        <Stat label="Avg Green (Satvik)" value={pctOf(sum.gyr.green, sum.gyrTotal)} sub={`${sum.gyr.green} days`} />
-        <Stat label="Avg Yellow" value={pctOf(sum.gyr.yellow, sum.gyrTotal)} sub={`${sum.gyr.yellow} days`} />
-        <Stat label="Avg Red (Tamasik)" value={pctOf(sum.gyr.red, sum.gyrTotal)} sub={`${sum.gyr.red} days`} />
+        {showGyr && (
+          <Fragment>
+            <Stat label="Avg Green (Satvik)" value={pctOf(sum.gyr.green, sum.gyrTotal)} sub={`${sum.gyr.green} days`} />
+            <Stat label="Avg Yellow" value={pctOf(sum.gyr.yellow, sum.gyrTotal)} sub={`${sum.gyr.yellow} days`} />
+            <Stat label="Avg Red (Tamasik)" value={pctOf(sum.gyr.red, sum.gyrTotal)} sub={`${sum.gyr.red} days`} />
+          </Fragment>
+        )}
         {showNibbles && <Stat kind="nibbles" label="No-nibble score" value={pctOf(sum.nibblesNo, sum.nibblesTotal)} sub={`${sum.nibblesNo} no-nibble days · ${sum.nibblesYes} with nibbles`} />}
       </div>
       <p className="-mt-3 text-xs text-subtle">Based on {sum.days} logged day(s) up to today in this period.</p>
@@ -155,9 +159,11 @@ export function InsightsView() {
       <PagedChart logs={logs} gran={gran} anchor={anchor} title="Hydration" subtitle="litres per day" icon={<MetricIcon kind="hydration" size={18} />} color={METRICS.hydration.hex} unit="L" decimals={1} pick={pickHydration} goal={profile.hydrationGoalL} />
       <PagedChart logs={logs} gran={gran} anchor={anchor} title="Fasting hours" subtitle="hours fasted per day" icon={<MetricIcon kind="fast" size={18} />} color={METRICS.fast.hex} unit="h" decimals={1} pick={pickFasting} goal={profile.fastingGoalH} />
 
-      <Section title="GYR heatmap" subtitle="Satvik · In between · Tamasik" icon={<MetricIcon kind="gyr" size={18} />} className="w-full">
-        <div className="flex w-full items-center"><Heatmap kind="gyr" gran={gran} from={hw.from} to={hw.to} points={points} /></div>
-      </Section>
+      {showGyr && (
+        <Section title="GYR heatmap" subtitle="Satvik · In between · Tamasik" icon={<MetricIcon kind="gyr" size={18} />} className="w-full">
+          <div className="flex w-full items-center"><Heatmap kind="gyr" gran={gran} from={hw.from} to={hw.to} points={points} /></div>
+        </Section>
+      )}
       {showNibbles && (
         <Section title="Nibbles heatmap" subtitle="Green check = No Nibbles · Red cross = nibbles" icon={<MetricIcon kind="nibbles" size={18} />} className="w-full">
           <div className="flex w-full items-center"><Heatmap kind="nibbles" gran={gran} from={hw.from} to={hw.to} points={points} /></div>

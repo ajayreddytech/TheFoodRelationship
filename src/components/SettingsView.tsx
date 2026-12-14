@@ -114,6 +114,15 @@ export function SettingsView() {
             {s.showNibbles ? "On" : "Off"}
           </button>
         </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="font-medium">GYR</div>
+            <p className="text-sm text-subtle">Shows the GYR input in the log and its colours in the calendar and insights. Off hides it everywhere; saved data is kept.</p>
+          </div>
+          <button aria-pressed={s.showGyr} onClick={() => s.setShowGyr(!s.showGyr)} className={`btn-ghost ${s.showGyr ? "ring-2 ring-fg" : ""}`}>
+            {s.showGyr ? "On" : "Off"}
+          </button>
+        </div>
       </section>
 
       <section className="card space-y-3">

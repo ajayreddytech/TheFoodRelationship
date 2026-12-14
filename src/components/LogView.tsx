@@ -239,7 +239,7 @@ export function LogView() {
             <InputRow kind="expenditure" label="Expenditure">
               <input aria-label="Expenditure kcal" type="number" min={0} className="input !w-20 text-right" value={log.expenditure || ""} placeholder="0" onChange={(e) => s.patchLog(date, { expenditure: Math.max(0, Number(e.target.value) || 0) })} />
               <div className="flex flex-col gap-1">
-                {[240, 400].map((v) => (
+                {[240, 480].map((v) => (
                   <button key={v} type="button" aria-label={`Set expenditure to ${v} kcal`} className="rounded-md border border-line bg-surface px-2 py-0.5 text-xs font-semibold tabular-nums hover:border-brand hover:text-brand"
                     onClick={() => s.patchLog(date, { expenditure: v })}>{v}</button>
                 ))}
@@ -261,17 +261,19 @@ export function LogView() {
                 ))}
               </InputRow>
             )}
-            <InputRow kind="gyr" label="GYR" tone={log.gyr ? GYR_STYLE[log.gyr].text : undefined}>
-              <div className="grid w-full grid-cols-3 gap-2 sm:w-96">
-                {(["green", "yellow", "red"] as Gyr[]).map((g) => (
-                  <button key={g} aria-pressed={log.gyr === g} onClick={() => s.patchLog(date, { gyr: log.gyr === g ? null : g })}
-                    className={`rounded-xl border-2 px-2 py-3 text-center transition ${GYR_STYLE[g].border} ${log.gyr === g ? `${GYR_STYLE[g].solid} text-white shadow-lg` : `${GYR_STYLE[g].bg} ${GYR_STYLE[g].text}`}`}>
-                    <div className="text-sm font-bold">{GYR_STYLE[g].label}</div>
-                    <div className={`text-[11px] ${log.gyr === g ? "text-white/90" : "opacity-80"}`}>{GYR_STYLE[g].hint}</div>
-                  </button>
-                ))}
-              </div>
-            </InputRow>
+            {s.showGyr && (
+              <InputRow kind="gyr" label="GYR" tone={log.gyr ? GYR_STYLE[log.gyr].text : undefined}>
+                <div className="grid w-full grid-cols-3 gap-2 sm:w-96">
+                  {(["green", "yellow", "red"] as Gyr[]).map((g) => (
+                    <button key={g} aria-pressed={log.gyr === g} onClick={() => s.patchLog(date, { gyr: log.gyr === g ? null : g })}
+                      className={`rounded-xl border-2 px-2 py-3 text-center transition ${GYR_STYLE[g].border} ${log.gyr === g ? `${GYR_STYLE[g].solid} text-white shadow-lg` : `${GYR_STYLE[g].bg} ${GYR_STYLE[g].text}`}`}>
+                      <div className="text-sm font-bold">{GYR_STYLE[g].label}</div>
+                      <div className={`text-[11px] ${log.gyr === g ? "text-white/90" : "opacity-80"}`}>{GYR_STYLE[g].hint}</div>
+                    </button>
+                  ))}
+                </div>
+              </InputRow>
+            )}
           </div>
         </Section>
 

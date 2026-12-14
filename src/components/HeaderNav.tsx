@@ -3,13 +3,13 @@
 import { type ComponentType, useState } from "react";
 import { BookOpen, ClipboardCheck, CookingPot, Menu, Settings, X } from "lucide-react";
 import { useStore, View } from "@/lib/store";
-import { GoalBoardIcon } from "./GoalBoardIcon";
+import { DigitalScale } from "./icons";
 
 const ITEMS: { id: View; label: string; Icon: ComponentType<{ size?: string | number }> }[] = [
   { id: "routine", label: "Routine", Icon: ClipboardCheck },
-  { id: "goal", label: "Goal", Icon: GoalBoardIcon },
   { id: "recipes", label: "Recipes & Meal Prep", Icon: CookingPot },
   { id: "guide", label: "Guide", Icon: BookOpen },
+  { id: "weight", label: "Weight Tracking", Icon: DigitalScale },
   { id: "settings", label: "Settings", Icon: Settings },
 ];
 

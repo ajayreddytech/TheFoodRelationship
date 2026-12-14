@@ -35,7 +35,7 @@ function Stats({ log, size, labels, showNibbles }: { log: DailyLog; size: number
 }
 
 export function CalendarView() {
-  const { logs, selectedDate, setDate, setView, deleteLog, showNibbles } = useStore();
+  const { logs, selectedDate, setDate, setView, deleteLog, showNibbles, showGyr } = useStore();
   const [sel, setSel] = useState<string | null>(null);
   const [gran, setGran] = useState<Gran>("month");
   const [anchor, setAnchor] = useState(selectedDate);
@@ -57,7 +57,7 @@ export function CalendarView() {
   const renderCell = (d: string) => {
     const l = logs[d];
     const has = isLogged(l);
-    const g = has && l.gyr ? GYR_STYLE[l.gyr] : null;
+    const g = showGyr && has && l.gyr ? GYR_STYLE[l.gyr] : null;
     return (
       <div key={d} role="button" tabIndex={0} aria-label={d} aria-pressed={activeSel === d}
         onClick={() => setSel(sel === d ? null : d)}
@@ -82,7 +82,7 @@ export function CalendarView() {
   return (
     <div className="space-y-5 pb-28">
       <PageHeader title="Calendar & History" subtitle="Tap a day to add, edit or delete its entry" />
-      <Section title={win.label} icon={<MetricIcon kind="gyr" size={18} />}
+      <Section title={win.label} icon={<MetricIcon kind="intake" size={18} />}
         right={<div className="flex gap-1">
           <button aria-label={`Previous ${gran}`} className="btn-ghost px-2.5" onClick={() => setAnchor(shiftAnchor(gran, anchor, -1))}><ChevronLeft size={16} /></button>
           <button className="btn-ghost" onClick={() => { setGran("month"); setAnchor(today); setSel(today); }}>Today</button>
@@ -115,7 +115,7 @@ export function CalendarView() {
                     {monthCells(y, m).map((d, i) => {
                       if (!d) return <div key={i} />;
                       const l = logs[d];
-                      const g = isLogged(l) && l.gyr ? CELL[l.gyr] : "bg-muted/40";
+                      const g = isLogged(l) && showGyr && l.gyr ? CELL[l.gyr] : "bg-muted/40";
                       return (
                         <button key={d} aria-label={d} aria-pressed={sel === d} onClick={() => setSel(sel === d ? null : d)}
                           className={`grid aspect-square place-items-center rounded-md border text-[9px] leading-none ${sel === d ? "!border-brand ring-1 ring-brand" : "border-transparent"} ${g} ${d === today ? "font-extrabold underline" : ""} ${d > today ? "opacity-60" : ""}`}>

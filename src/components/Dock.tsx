@@ -3,7 +3,7 @@
 import type { ComponentType } from "react";
 import { Apple, Calendar, ClipboardList, LineChart, UtensilsCrossed } from "lucide-react";
 import { useStore, View } from "@/lib/store";
-import { DigitalScale } from "./icons";
+import { GoalBoardIcon } from "./GoalBoardIcon";
 
 const ITEMS: { id: View; label: string; Icon: ComponentType<{ size?: number | string }> }[] = [
   { id: "log", label: "Log", Icon: ClipboardList },
@@ -11,7 +11,7 @@ const ITEMS: { id: View; label: string; Icon: ComponentType<{ size?: number | st
   { id: "calendar", label: "Calendar / History", Icon: Calendar },
   { id: "insights", label: "Insights & Graphs", Icon: LineChart },
   { id: "nutrients", label: "Nutrient Breakdown", Icon: Apple },
-  { id: "weight", label: "Weight Tracking", Icon: DigitalScale },
+  { id: "goal", label: "Goal", Icon: GoalBoardIcon },
 ];
 
 export function Dock() {

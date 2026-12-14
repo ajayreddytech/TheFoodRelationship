@@ -32,7 +32,7 @@ export function ChartCard({ title, subtitle, icon, color, data, unit, goal, goal
                 formatter={(v: number) => [`${v}${unit ? ` ${unit}` : ""}`, title]}
               />
               {goal != null && <ReferenceLine y={goal} stroke={color} strokeDasharray="6 4" strokeOpacity={0.7} label={{ value: goalLabel ?? "Goal", fill: "rgb(var(--subtle))", fontSize: 11, position: "insideTopRight" }} />}
-              <Line type="natural" dataKey="v" stroke={color} strokeWidth={3} dot={{ r: dense ? 2 : 4, fill: color }} activeDot={{ r: 6 }} connectNulls isAnimationActive />
+              <Line type="monotone" dataKey="v" stroke={color} strokeWidth={3} dot={{ r: dense ? 2 : 4, fill: color }} activeDot={{ r: 6 }} connectNulls isAnimationActive />
             </LineChart>
           </ResponsiveContainer>
         ) : (
