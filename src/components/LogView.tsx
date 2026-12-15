@@ -50,6 +50,11 @@ const fromTimeValue = (date: string, hhmm: string) => (hhmm ? new Date(`${date}T
 const STEP_KCAL_AT_REF = 240 / 3100;
 const STEP_REF_KG = 117;
 const stepKcal = (steps: number, weightKg: number) => Math.round(steps * STEP_KCAL_AT_REF * (weightKg / STEP_REF_KG));
+/** KCal → steps, the inverse of stepKcal at the same body weight. */
+const kcalToSteps = (kcal: number, weightKg: number) => {
+  const kcalPerStep = STEP_KCAL_AT_REF * (weightKg / STEP_REF_KG);
+  return kcalPerStep > 0 ? Math.round(kcal / kcalPerStep) : 0;
+};
 /** Steps per date on this device, with the KCal that was added to that day's expenditure. */
 const STEPS_KEY = "tfr-steps";
 type StepRecord = Record<string, { steps: number; kcal: number }>;
@@ -121,6 +126,13 @@ export function LogView() {
   /** Steps per day (loaded after mount so server and client render the same). */
   const [stepsRec, setStepsRec] = useState<StepRecord>({});
   useEffect(() => setStepsRec(readSteps()), []);
+  /** Sets the day's KCal (from the 240/480 buttons or the KCal field) and keeps the steps field in sync with the equivalent step count. */
+  const setExpenditureKcal = (kcal: number) => {
+    s.patchLog(date, { expenditure: kcal });
+    const next = { ...stepsRec, [date]: { steps: kcalToSteps(kcal, profile.weightKg), kcal } };
+    setStepsRec(next);
+    try { localStorage.setItem(STEPS_KEY, JSON.stringify(next)); } catch { /* storage full or blocked */ }
+  };
 
   const planItems = useContent((st) => st.plans[todayISO()]) ?? [];
   const planCal = planItems.reduce((a, i) => a + i.calories, 0);
@@ -265,14 +277,14 @@ export function LogView() {
                 <div className="flex shrink-0 gap-1 pr-1 sm:pr-4">
                   {[240, 480].map((v) => (
                     <button key={v} type="button" aria-label={`Set expenditure to ${v} KCal`} className="rounded-md border border-line bg-surface px-2.5 py-1 text-sm font-semibold tabular-nums hover:border-brand hover:text-brand sm:px-4 sm:py-1.5"
-                      onClick={() => s.patchLog(date, { expenditure: v })}>{v}</button>
+                      onClick={() => setExpenditureKcal(v)}>{v}</button>
                   ))}
                 </div>
               </div>
               {/* KCal and steps side by side, spread across the full row. */}
               <div className="grid w-full grid-cols-2 items-center gap-2">
                 <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-2 pr-2 sm:pr-6">
-                  <input aria-label="Expenditure KCal" type="number" min={0} className="input min-w-0 flex-1 text-right" value={log.expenditure || ""} placeholder="0" onChange={(e) => s.patchLog(date, { expenditure: Math.max(0, Number(e.target.value) || 0) })} />
+                  <input aria-label="Expenditure KCal" type="number" min={0} className="input min-w-0 flex-1 text-right" value={log.expenditure || ""} placeholder="0" onChange={(e) => setExpenditureKcal(Math.max(0, Number(e.target.value) || 0))} />
                   <span className="text-sm text-subtle">KCal</span>
                 </div>
                 <div className="col-start-2 row-start-1 flex min-w-0 items-center gap-2">
