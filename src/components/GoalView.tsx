@@ -14,7 +14,7 @@ const CANVAS = 320; // square the circle lives in, so it fits a 360px phone
 const RING = 200; // diameter of the full distance (the starting point)
 const MAX = 290; // largest the solid circle may grow when moving away
 const MIN = 48; // smallest dot once the goal is reached
-const REF_MIN = 500; // kcal floor for the baseline, so a tiny gap still gets a sensible scale
+const REF_MIN = 500; // KCal floor for the baseline, so a tiny gap still gets a sensible scale
 const SPRING = { type: "spring", stiffness: 80, damping: 16 } as const;
 
 /** Wave geometry: one crest every 50 units, so sliding by PERIOD loops seamlessly. */
@@ -46,19 +46,19 @@ const GLOBE_SHADOW = "inset -22px -26px 44px rgba(0,0,0,0.38), inset 18px 18px 3
 const fmtDay = (d: string) => new Date(d + "T00:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 
 /**
- * The full green globe is the starting distance. Its green shrinks as kcal come off, and the lighter
+ * The full green globe is the starting distance. Its green shrinks as KCal come off, and the lighter
  * green ring around it is the part already reduced. Kcal gained past the start show as a red ring outside the green.
  * The globe is filled with moving water, so it keeps animating while you wait.
  */
 function GoalCircle({ remaining, base, reached, wrong }: { remaining: number; base: number; reached: boolean; wrong: boolean }) {
   const reduce = useReducedMotion();
   const ref = Math.max(base, REF_MIN);
-  const k = RING / ref; // px per kcal, so the starting distance is always the full RING
+  const k = RING / ref; // px per KCal, so the starting distance is always the full RING
   const initial = Math.max(MIN, base * k);
   const left = Math.max(0, remaining);
   // Green is what is still left, capped at the starting distance: gains never shrink it, they add red outside it.
   const green = reached ? MIN : Math.min(initial, Math.max(MIN, left * k));
-  // Red is the kcal gained past the start. It sits behind the green, so only the extra part shows.
+  // Red is the KCal gained past the start. It sits behind the green, so only the extra part shows.
   const red = wrong && !reached ? Math.min(MAX, Math.max(initial, left * k)) : 0;
 
   return (
@@ -152,7 +152,7 @@ function DayRow({ d, remainingLabel, live }: { d: GoalDay; remainingLabel: strin
   const badge = good ? "bg-good/15 text-good" : away ? "bg-bad/15 text-bad" : "bg-muted text-subtle";
   const verdict = good ? "Good" : away ? "Bad" : "Neutral";
   const amount = fmt(Math.round(Math.abs(d.net)));
-  const text = burned ? `Burned ${amount} kcal` : added ? `Added ${amount} kcal of fat` : `Even ${amount} kcal`;
+  const text = burned ? `Burned ${amount} KCal` : added ? `Added ${amount} KCal of fat` : `Even ${amount} KCal`;
 
   return (
     <motion.li initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
@@ -332,7 +332,7 @@ export function GoalView() {
             {fmt(conv(toGoKg), 1)} <span className="text-lg font-semibold text-subtle">{unit}</span>
           </motion.p>
           <p className="mt-1 text-sm text-subtle tabular-nums">
-            {fmt(Math.round(Math.max(0, snap.remainingKcal)))} kcal to go
+            {fmt(Math.round(Math.max(0, snap.remainingKcal)))} KCal to go
           </p>
           <div className="mx-auto mt-4 max-w-xs">
             <ProgressBar value={Math.max(0, snap.progressKcal)} max={snap.baseKcal} color={snap.wrong ? "bg-bad" : "bg-good"} />
@@ -355,7 +355,7 @@ export function GoalView() {
             Weight gap: <b className="tabular-nums">{fmt(conv(gapKg), 1)} {unit}</b> {gapWord}
           </p>
           <p className="mt-1 text-xs text-subtle">
-            Energy progress counts from {fmtDay(snap.countingFrom)}{snap.lastWeighIn ? " — a new weigh-in resets the count" : ""}. 1 kg ≈ 7,700 kcal.
+            Energy progress counts from {fmtDay(snap.countingFrom)}{snap.lastWeighIn ? " — a new weigh-in resets the count" : ""}. 1 kg ≈ 7,700 KCal.
           </p>
         </div>
 
@@ -377,14 +377,14 @@ export function GoalView() {
                 key="live"
                 d={snap.liveDay}
                 live
-                remainingLabel={snap.liveDay.remainingAfter <= 0 ? "Reached" : `${fmt(Math.round(snap.liveDay.remainingAfter))} kcal left`}
+                remainingLabel={snap.liveDay.remainingAfter <= 0 ? "Reached" : `${fmt(Math.round(snap.liveDay.remainingAfter))} KCal left`}
               />
             )}
             {[...snap.days].reverse().map((d) => (
               <DayRow
                 key={d.date}
                 d={d}
-                remainingLabel={d.remainingAfter <= 0 ? "Reached" : `${fmt(Math.round(d.remainingAfter))} kcal left`}
+                remainingLabel={d.remainingAfter <= 0 ? "Reached" : `${fmt(Math.round(d.remainingAfter))} KCal left`}
               />
             ))}
           </ul>

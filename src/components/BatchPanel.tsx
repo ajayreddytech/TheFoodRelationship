@@ -39,7 +39,7 @@ function BatchRow({ b, onEat, onEdit }: { b: CookedBatch } & Handlers) {
       <button className="flex w-full items-center gap-2 p-2.5 text-left" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold">{b.name}</div>
-          <div className="text-[11px] text-subtle">{done ? "Finished" : `${Math.round(b.remaining * 100)}% left · ${Math.round(b.total.calories * b.remaining)} kcal`}</div>
+          <div className="text-[11px] text-subtle">{done ? "Finished" : `${Math.round(b.remaining * 100)}% left · ${Math.round(b.total.calories * b.remaining)} KCal`}</div>
           <div className="mt-1"><ProgressBar value={b.remaining} max={1} /></div>
         </div>
         <ChevronDown size={16} className={`shrink-0 text-subtle transition ${open ? "rotate-180" : ""}`} />
@@ -49,13 +49,13 @@ function BatchRow({ b, onEat, onEdit }: { b: CookedBatch } & Handlers) {
       {open && (
         <div className="space-y-3 border-t border-line p-3 text-sm">
           <p className="text-xs text-subtle">
-            {Math.round(b.total.calories)} kcal whole batch
+            {Math.round(b.total.calories)} KCal whole batch
             {b.cookedWeightG ? ` · ${Math.round(b.cookedWeightG)} g` : ""}
-            {b.servings ? ` · ${b.servings} servings (${Math.round(b.total.calories / b.servings)} kcal each)` : ""}
+            {b.servings ? ` · ${b.servings} servings (${Math.round(b.total.calories / b.servings)} KCal each)` : ""}
           </p>
           <ul className="space-y-0.5 text-xs">
             {b.ingredients.map((i, k) => (
-              <li key={k} className="flex justify-between gap-2"><span>{i.name} · {i.quantity}</span><span className="tabular-nums text-orange-500">{Math.round(i.calories)} kcal</span></li>
+              <li key={k} className="flex justify-between gap-2"><span>{i.name} · {i.quantity}</span><span className="tabular-nums text-orange-500">{Math.round(i.calories)} KCal</span></li>
             ))}
           </ul>
           <div className="flex gap-2">
@@ -81,7 +81,7 @@ function BatchRow({ b, onEat, onEdit }: { b: CookedBatch } & Handlers) {
               <select aria-label="Meal bucket" className="input" value={bucket} onChange={(e) => setBucket(e.target.value as MealBucket)}>
                 {MEAL_BUCKETS.map((x) => <option key={x} value={x}>{x} ({BUCKET_TIMES[x]})</option>)}
               </select>
-              <p className="text-xs text-subtle">{eff > 0 ? `≈ ${Math.round(b.total.calories * eff)} kcal (${Math.round(eff * 100)}% of batch)` : "Enter an amount"}{fraction > b.remaining && eff > 0 ? " — capped at what's left" : ""}</p>
+              <p className="text-xs text-subtle">{eff > 0 ? `≈ ${Math.round(b.total.calories * eff)} KCal (${Math.round(eff * 100)}% of batch)` : "Enter an amount"}{fraction > b.remaining && eff > 0 ? " — capped at what's left" : ""}</p>
               <button className="btn-primary w-full !py-2" disabled={eff <= 0} onClick={() => { onEat(b, eff, bucket); setEating(false); setOpen(false); }}>Review &amp; log</button>
             </div>
           )}

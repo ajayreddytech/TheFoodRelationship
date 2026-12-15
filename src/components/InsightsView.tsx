@@ -125,8 +125,8 @@ export function InsightsView() {
       <div className="sticky top-0 z-20 rounded-2xl border border-line bg-surface/90 p-3 backdrop-blur"><PeriodControls gran={gran} anchor={anchor} setGran={setGran} setAnchor={setAnchor} /></div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat kind="intake" label="Avg intake" value={days(sum.avgIntake, 0, " kcal")} sub={`Goal ${calorieTarget(profile)}`} />
-        <Stat kind="expenditure" label="Avg expenditure" value={days(sum.avgExpenditure, 0, " kcal")} />
+        <Stat kind="intake" label="Avg intake" value={days(sum.avgIntake, 0, " KCal")} sub={`Goal ${calorieTarget(profile)}`} />
+        <Stat kind="expenditure" label="Avg expenditure" value={days(sum.avgExpenditure, 0, " KCal")} />
         <Stat kind="hydration" label="Avg hydration" value={days(sum.avgHydration, 1, " L")} />
         <Stat kind="fast" label="Avg fasting" value={days(sum.avgFasting, 1, " h")} />
         {showGyr && (
@@ -154,8 +154,8 @@ export function InsightsView() {
         </Section>
       )}
 
-      <PagedChart logs={logs} gran={gran} anchor={anchor} title="Intake" subtitle="kcal per day" icon={<MetricIcon kind="intake" size={18} />} color={METRICS.intake.hex} unit="kcal" pick={pickIntake} goal={calorieTarget(profile)} goalLabel="TDEE" />
-      <PagedChart logs={logs} gran={gran} anchor={anchor} title="Expenditure" subtitle="kcal burned per day" icon={<MetricIcon kind="expenditure" size={18} />} color={METRICS.expenditure.hex} unit="kcal" pick={pickExpenditure} goal={profile.expenditureGoal} />
+      <PagedChart logs={logs} gran={gran} anchor={anchor} title="Intake" subtitle="KCal per day" icon={<MetricIcon kind="intake" size={18} />} color={METRICS.intake.hex} unit="KCal" pick={pickIntake} goal={calorieTarget(profile)} goalLabel="TDEE" />
+      <PagedChart logs={logs} gran={gran} anchor={anchor} title="Expenditure" subtitle="KCal burned per day" icon={<MetricIcon kind="expenditure" size={18} />} color={METRICS.expenditure.hex} unit="KCal" pick={pickExpenditure} goal={profile.expenditureGoal} />
       <PagedChart logs={logs} gran={gran} anchor={anchor} title="Hydration" subtitle="litres per day" icon={<MetricIcon kind="hydration" size={18} />} color={METRICS.hydration.hex} unit="L" decimals={1} pick={pickHydration} goal={profile.hydrationGoalL} />
       <PagedChart logs={logs} gran={gran} anchor={anchor} title="Fasting hours" subtitle="hours fasted per day" icon={<MetricIcon kind="fast" size={18} />} color={METRICS.fast.hex} unit="h" decimals={1} pick={pickFasting} goal={profile.fastingGoalH} />
 

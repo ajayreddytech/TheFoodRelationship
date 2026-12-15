@@ -103,7 +103,7 @@ export function ConfirmModal({ parsed, onClose, onConfirm, note }: Props) {
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <button className="btn-ghost" onClick={() => setItems((xs) => [...xs, { ...BLANK }])}><Plus size={16} />Add item</button>
-        <span className="text-sm font-medium">Total: {Math.round(total)} kcal</span>
+        <span className="text-sm font-medium">Total: {Math.round(total)} KCal</span>
       </div>
       <div className="mt-5 flex justify-end gap-2">
         <button className="btn-ghost" onClick={onClose}>Cancel</button>

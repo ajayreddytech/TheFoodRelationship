@@ -142,8 +142,8 @@ export function CalendarView() {
           {filled && selLog && (
             <div className={`mb-4 grid grid-cols-2 gap-2 ${showNibbles ? "sm:grid-cols-5" : "sm:grid-cols-4"}`}>
               {[
-                { k: "intake" as const, v: `${fmt(dayIntake(selLog))} kcal` },
-                { k: "expenditure" as const, v: `${fmt(selLog.expenditure)} kcal` },
+                { k: "intake" as const, v: `${fmt(dayIntake(selLog))} KCal` },
+                { k: "expenditure" as const, v: `${fmt(selLog.expenditure)} KCal` },
                 { k: "hydration" as const, v: `${selLog.hydrationL.toFixed(1)} L` },
                 { k: "fast" as const, v: dayFastingHours(selLog) != null ? `${dayFastingHours(selLog)!.toFixed(1)} h` : "—" },
               ].map((r) => (

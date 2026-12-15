@@ -85,7 +85,7 @@ export function SettingsView() {
       </section>
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[["BMI", bmi == null ? "—" : `${fmt(bmi, 1)} · ${bmiCategory(bmi)}`], ["BMR", bmr == null ? "—" : `${fmt(bmr)} kcal`], ["Maintenance (TDEE)", tdee == null ? "Set DOB" : `${fmt(tdee)} kcal`], ["Age", age == null ? "—" : `${age}`]].map(([k, v]) => (
+        {[["BMI", bmi == null ? "—" : `${fmt(bmi, 1)} · ${bmiCategory(bmi)}`], ["BMR", bmr == null ? "—" : `${fmt(bmr)} KCal`], ["Maintenance (TDEE)", tdee == null ? "Set DOB" : `${fmt(tdee)} KCal`], ["Age", age == null ? "—" : `${age}`]].map(([k, v]) => (
           <div key={k} className="card"><div className="text-xs text-subtle">{k}</div><div className="text-lg font-bold">{v}</div></div>))}
       </section>
 
@@ -101,14 +101,14 @@ export function SettingsView() {
             );
           })}
         </div>
-        <p className="text-xs text-subtle">Your daily calorie goal equals your maintenance calories (TDEE){tdee != null ? `: ${fmt(tdee)} kcal` : ""}.</p>
+        <p className="text-xs text-subtle">Your daily calorie goal equals your maintenance calories (TDEE){tdee != null ? `: ${fmt(tdee)} KCal` : ""}.</p>
       </section>
 
       <ChartCard title="BMI progress" subtitle="Calculated from every weight you have logged and your current height" icon={<Activity size={18} />} color="rgb(16 185 129)" data={bmiSeries} unit="BMI" decimals={1} goal={24.9} goalLabel="Healthy max 24.9" />
 
       <section className="card grid gap-3 sm:grid-cols-3">
         <h2 className="font-semibold sm:col-span-3">{toTitleCase("Daily goals")}</h2>
-        <NumField id="eg" label="Expenditure goal (kcal)" value={p.expenditureGoal} onCommit={(n) => s.setProfile({ expenditureGoal: n })} />
+        <NumField id="eg" label="Expenditure goal (KCal)" value={p.expenditureGoal} onCommit={(n) => s.setProfile({ expenditureGoal: n })} />
         <NumField id="hg" label="Hydration goal (L)" value={p.hydrationGoalL} step="0.1" onCommit={(n) => s.setProfile({ hydrationGoalL: n })} />
         <NumField id="fg" label="Fasting goal (hours)" value={p.fastingGoalH} onCommit={(n) => s.setProfile({ fastingGoalH: Math.min(24, n) })} />
       </section>

@@ -52,8 +52,8 @@ export function PlanView() {
               <button aria-label="Edit plan" className="btn-ghost !py-1.5" onClick={() => setEditing({ date: d, block: { target_bucket: "Lunch", items } })}><Pencil size={14} />Edit</button>
               <button aria-label="Delete plan" className="btn-ghost !py-1.5 text-bad" onClick={() => confirm("Delete this day's plan?") && clearPlan(d)}><Trash2 size={14} /></button>
             </div>}>
-            <div className="text-3xl font-extrabold tabular-nums text-orange-500">{fmt(total)} <span className="text-base font-semibold text-subtle">kcal</span></div>
-            <p className={`mt-1 text-sm ${total > target ? "text-bad" : "text-subtle"}`}>{total > target ? `${fmt(total - target)} kcal over` : `${fmt(target - total)} kcal under`} your {fmt(target)} kcal maintenance target.</p>
+            <div className="text-3xl font-extrabold tabular-nums text-orange-500">{fmt(total)} <span className="text-base font-semibold text-subtle">KCal</span></div>
+            <p className={`mt-1 text-sm ${total > target ? "text-bad" : "text-subtle"}`}>{total > target ? `${fmt(total - target)} KCal over` : `${fmt(target - total)} KCal under`} your {fmt(target)} KCal maintenance target.</p>
 
             <ul className="mt-3 grid gap-1 text-sm sm:grid-cols-2">
               {items.map((i, k) => (

@@ -104,19 +104,19 @@ export function extraInsights(points: DayPoint[], p: Profile): InsightTile[] {
     tiles.push({
       id: "balance",
       label: "Avg energy balance",
-      value: `${avgNet > 0 ? "+" : ""}${Math.round(avgNet)} kcal/day`,
+      value: `${avgNet > 0 ? "+" : ""}${Math.round(avgNet)} KCal/day`,
       hint: `≈ ${kgw > 0 ? "+" : ""}${kgw.toFixed(2)} kg/week (${(kgw * 2.20462).toFixed(2)} lb)`,
       tone: Math.abs(avgNet) <= 50 ? "good" : avgNet > 0 ? "warn" : "good",
     });
   }
   if (withIntake.length) {
     const within = withIntake.filter((x) => (x.intake ?? 0) <= target).length;
-    tiles.push({ id: "calgoal", label: "Within calorie goal", value: `${within} / ${withIntake.length} days`, hint: `Goal ${target} kcal (TDEE)`, tone: within / withIntake.length >= 0.7 ? "good" : "warn" });
+    tiles.push({ id: "calgoal", label: "Within calorie goal", value: `${within} / ${withIntake.length} days`, hint: `Goal ${target} KCal (TDEE)`, tone: within / withIntake.length >= 0.7 ? "good" : "warn" });
   }
   const hyd = logged.filter((x) => (x.hydration ?? 0) >= p.hydrationGoalL).length;
   tiles.push({ id: "hydgoal", label: "Hydration goal hit", value: `${hyd} / ${logged.length} days`, hint: `Goal ${p.hydrationGoalL} L`, tone: hyd / logged.length >= 0.7 ? "good" : "warn" });
   const ex = logged.filter((x) => (x.expenditure ?? 0) >= p.expenditureGoal).length;
-  tiles.push({ id: "exgoal", label: "Workout goal hit", value: `${ex} / ${logged.length} days`, hint: `Goal ${p.expenditureGoal} kcal`, tone: ex / logged.length >= 0.5 ? "good" : "warn" });
+  tiles.push({ id: "exgoal", label: "Workout goal hit", value: `${ex} / ${logged.length} days`, hint: `Goal ${p.expenditureGoal} KCal`, tone: ex / logged.length >= 0.5 ? "good" : "warn" });
   const fastGoal = logged.filter((x) => (x.fasting ?? 0) >= p.fastingGoalH).length;
   tiles.push({ id: "fastgoal", label: "Fasting goal hit", value: `${fastGoal} / ${logged.length} days`, hint: `Goal ${p.fastingGoalH} h` });
   const fullFasts = logged.filter((x) => x.fasted).length;

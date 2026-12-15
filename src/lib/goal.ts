@@ -6,9 +6,9 @@ export interface GoalDay {
   date: string;
   /** Intake minus (maintenance + workouts). Negative = burned more than eaten. */
   net: number;
-  /** kcal moved toward the goal this day (positive = good, negative = away from goal). */
+  /** KCal moved toward the goal this day (positive = good, negative = away from goal). */
   effect: number;
-  /** kcal still to go after this day. */
+  /** KCal still to go after this day. */
   remainingAfter: number;
 }
 
@@ -16,10 +16,10 @@ export interface GoalSnapshot {
   /** Target and current weight, both in kg. */
   target: number;
   current: number;
-  /** Signed kcal from current to target (negative = need to lose). */
+  /** Signed KCal from current to target (negative = need to lose). */
   gapKcal: number;
   mode: "lose" | "gain" | "hold";
-  /** kcal to go at the anchor point (before any counted day). */
+  /** KCal to go at the anchor point (before any counted day). */
   baseKcal: number;
   /** Sum of counted day effects. */
   progressKcal: number;
@@ -39,7 +39,7 @@ export interface GoalSnapshot {
 }
 
 /**
- * Distance from current weight to target, in kcal, minus the energy progress made since the anchor.
+ * Distance from current weight to target, in KCal, minus the energy progress made since the anchor.
  * The anchor is the later of the goal being set and the latest weigh-in, because a fresh weigh-in
  * already reflects everything before it. Only submitted days count, matching energyTrend.
  */

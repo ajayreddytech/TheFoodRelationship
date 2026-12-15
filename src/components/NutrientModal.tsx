@@ -56,7 +56,7 @@ export function NutrientModal({ kind, subtitle, items, calories, onClose }: { ki
       <div className="mb-3 flex items-start justify-between gap-2">
         <div>
           <h2 className="text-xl font-bold">{cfg.title}</h2>
-          <p className="text-xs text-subtle">{subtitle}{kind !== "micro" ? ` · ${fmt(calories)} kcal` : ""} · compared with your personal daily targets</p>
+          <p className="text-xs text-subtle">{subtitle}{kind !== "micro" ? ` · ${fmt(calories)} KCal` : ""} · compared with your personal daily targets</p>
         </div>
         <button aria-label="Close" className="btn-ghost !p-2" onClick={onClose}><X size={16} /></button>
       </div>

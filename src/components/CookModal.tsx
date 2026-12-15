@@ -90,7 +90,7 @@ export function CookModal({ draft, onClose, onSave }: Props) {
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <button className="btn-ghost" onClick={() => setItems((xs) => [...xs, { name: "", quantity: "1 serving", calories: 0, macros: { protein_g: 0, carbs_g: 0, fat_g: 0, fiber_g: 0 }, micros: {} }])}><Plus size={16} />Add ingredient</button>
-        <span className="text-sm font-medium">Whole batch: {Math.round(total)} kcal{s ? ` · ${Math.round(total / s)} kcal/serving` : ""}</span>
+        <span className="text-sm font-medium">Whole batch: {Math.round(total)} KCal{s ? ` · ${Math.round(total / s)} KCal/serving` : ""}</span>
       </div>
       <div className="mt-5 flex justify-end gap-2">
         <button className="btn-ghost" onClick={onClose}>Cancel</button>

@@ -56,8 +56,8 @@ export function WeightView() {
     },
     {
       id: "energy", method: "Energy balance", status: trend.status, kgPerWeek: kgw,
-      basis: `Intake minus maintenance (${trend.tdee} kcal) and workouts, over ${trend.days} submitted day(s)`,
-      note: trend.status === "Not enough data" ? `Submit at least 3 days of meals to see a trend.` : `Average ${trend.avgNet! > 0 ? "+" : ""}${Math.round(trend.avgNet!)} kcal/day. About 7,700 kcal ≈ 1 kg.`,
+      basis: `Intake minus maintenance (${trend.tdee} KCal) and workouts, over ${trend.days} submitted day(s)`,
+      note: trend.status === "Not enough data" ? `Submit at least 3 days of meals to see a trend.` : `Average ${trend.avgNet! > 0 ? "+" : ""}${Math.round(trend.avgNet!)} KCal/day. About 7,700 KCal ≈ 1 kg.`,
     },
   ];
 

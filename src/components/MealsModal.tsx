@@ -113,7 +113,7 @@ export function MealsModal({ open, mode, blocks: initial, transcript: t0, date: 
             </div>
             <div className="mt-2 flex items-center justify-between">
               <button className="btn-ghost !py-1.5" onClick={() => patchBlock(bi, (xs) => [...xs, { ...BLANK }])}><Plus size={14} />Add item</button>
-              <span className="text-sm font-medium text-orange-500">{Math.round(b.items.reduce((a, i) => a + i.calories, 0))} kcal</span>
+              <span className="text-sm font-medium text-orange-500">{Math.round(b.items.reduce((a, i) => a + i.calories, 0))} KCal</span>
             </div>
           </div>
         ))}
@@ -121,7 +121,7 @@ export function MealsModal({ open, mode, blocks: initial, transcript: t0, date: 
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         {mode !== "plan" ? <button className="btn-ghost" onClick={() => setBlocks((bs) => [...bs, { bucket: "Breakfast", items: [{ ...BLANK }] }])}><Plus size={16} />Add another meal</button> : <span />}
-        <span className="text-sm font-semibold">Total: {Math.round(grand)} kcal</span>
+        <span className="text-sm font-semibold">Total: {Math.round(grand)} KCal</span>
       </div>
       <div className="mt-5 flex justify-end gap-2">
         <button className="btn-ghost" onClick={onClose}>Cancel</button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   AlertTriangle, Apple, CalendarCheck, Check, ChevronDown, ChefHat, ClipboardList, Clock, Coffee, Flame, GlassWater, Mic, Minus, Moon, Pencil, Plus, Send,
@@ -46,6 +46,17 @@ const toTimeValue = (iso: string | null) => {
 };
 const fromTimeValue = (date: string, hhmm: string) => (hhmm ? new Date(`${date}T${hhmm}:00`).toISOString() : null);
 
+/** Steps → KCal. Calibrated: 3,200 steps = 240 KCal at 70 kg; scales linearly with current body weight. */
+const STEP_KCAL_AT_REF = 240 / 3200;
+const STEP_REF_KG = 70;
+const stepKcal = (steps: number, weightKg: number) => Math.round(steps * STEP_KCAL_AT_REF * (weightKg / STEP_REF_KG));
+/** Steps per date on this device, with the KCal that was added to that day's expenditure. */
+const STEPS_KEY = "tfr-steps";
+type StepRecord = Record<string, { steps: number; kcal: number }>;
+const readSteps = (): StepRecord => {
+  try { return JSON.parse(localStorage.getItem(STEPS_KEY) || "{}") as StepRecord; } catch { return {}; }
+};
+
 function InputRow({ kind, label, children, tone }: { kind: MetricKind; label: string; children: React.ReactNode; tone?: string }) {
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-muted/40 p-3">
@@ -71,12 +82,12 @@ function MealRow({ m, onEdit, onRemove }: { m: MealEntry; onEdit: () => void; on
   const [open, setOpen] = useState(false);
   const names = m.items.map((i) => i.name).join(", ");
   return (
-    <li className="min-w-0 overflow-hidden rounded-lg bg-surface px-2 py-1.5" title={m.items.map((i) => `${i.name} (${i.quantity}) – ${Math.round(i.calories)} kcal`).join("\n")}>
+    <li className="min-w-0 overflow-hidden rounded-lg bg-surface px-2 py-1.5" title={m.items.map((i) => `${i.name} (${i.quantity}) – ${Math.round(i.calories)} KCal`).join("\n")}>
       <div className="flex min-w-0 items-center gap-2">
         <button className="flex min-w-0 flex-1 items-center gap-1.5 text-left" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           <ChevronDown size={13} className={`shrink-0 text-subtle transition ${open ? "rotate-180" : ""}`} />
           <span className="min-w-0 flex-1 truncate text-[11px] text-subtle">{names}</span>
-          <span className="shrink-0 font-semibold text-orange-500">{Math.round(m.items.reduce((x, i) => x + i.calories, 0))} kcal</span>
+          <span className="shrink-0 font-semibold text-orange-500">{Math.round(m.items.reduce((x, i) => x + i.calories, 0))} KCal</span>
         </button>
         <button aria-label="Edit meal" className="shrink-0 text-subtle hover:text-brand" onClick={onEdit}><Pencil size={13} /></button>
         <button aria-label="Remove meal" className="shrink-0 text-subtle hover:text-bad" onClick={onRemove}><Trash2 size={13} /></button>
@@ -104,6 +115,9 @@ export function LogView() {
   const [pendingReview, setPendingReview] = useState<PendingMeal | null>(null);
   /** The whole Meals dropdown; starts closed. */
   const [mealsOpen, setMealsOpen] = useState(false);
+  /** Steps per day (loaded after mount so server and client render the same). */
+  const [stepsRec, setStepsRec] = useState<StepRecord>({});
+  useEffect(() => setStepsRec(readSteps()), []);
 
   const planItems = useContent((st) => st.plans[todayISO()]) ?? [];
   const planCal = planItems.reduce((a, i) => a + i.calories, 0);
@@ -173,9 +187,9 @@ export function LogView() {
   };
 
   const alert = pct >= 1
-    ? { cls: "border-bad bg-bad/15 text-bad", text: `You're over your limit by ${fmt(-remaining)} kcal today.` }
-    : pct >= 0.85 ? { cls: "border-bad bg-bad/10 text-bad", text: `Getting close! Only ${fmt(remaining)} kcal left for today.` }
-    : pct >= 0.7 ? { cls: "border-mid bg-mid/15 text-mid", text: `Heads up — ${fmt(remaining)} kcal left today.` } : null;
+    ? { cls: "border-bad bg-bad/15 text-bad", text: `You're over your limit by ${fmt(-remaining)} KCal today.` }
+    : pct >= 0.85 ? { cls: "border-bad bg-bad/10 text-bad", text: `Getting close! Only ${fmt(remaining)} KCal left for today.` }
+    : pct >= 0.7 ? { cls: "border-mid bg-mid/15 text-mid", text: `Heads up — ${fmt(remaining)} KCal left today.` } : null;
 
   return (
     <div className="space-y-5 pb-40 md:pb-28">
@@ -199,7 +213,7 @@ export function LogView() {
           </div>
         </Section>
 
-        <Section title="Today's meal plan" subtitle={planItems.length ? `${fmt(planCal)} kcal planned` : "Nothing planned"} icon={<CalendarCheck size={18} />}>
+        <Section title="Today's meal plan" subtitle={planItems.length ? `${fmt(planCal)} KCal planned` : "Nothing planned"} icon={<CalendarCheck size={18} />}>
           {planItems.length > 0 && (<ul className="max-h-56 space-y-1 overflow-y-auto text-sm">{planItems.map((i, k) => (<li key={k} className="flex justify-between gap-2"><span className="truncate">{i.name} <span className="text-subtle">({i.quantity})</span></span><span className="tabular-nums text-orange-500">{fmt(i.calories)}</span></li>))}</ul>)}
           {planItems.length > 0 && <button className="btn-ghost mt-3 w-full !py-2" onClick={() => setPlanProfile(true)}>Nutrition info</button>}
         </Section>
@@ -222,7 +236,7 @@ export function LogView() {
                     <div className="flex items-center gap-2">
                       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand/15 text-brand"><Icon size={16} /></span>
                       <div className="min-w-0 flex-1"><div className="truncate text-sm font-semibold">{b}</div><div className="truncate text-[11px] text-subtle">{BUCKET_TIMES[b]}</div></div>
-                      <div className="shrink-0 text-sm font-bold tabular-nums text-orange-500">{Math.round(cal)} <span className="text-[10px] font-medium">kcal</span></div>
+                      <div className="shrink-0 text-sm font-bold tabular-nums text-orange-500">{Math.round(cal)} <span className="text-[10px] font-medium">KCal</span></div>
                     </div>
                     <ul className="mt-2 min-w-0 space-y-1.5 text-xs">
                       {entries.length === 0 && <li className="text-subtle">Nothing logged</li>}
@@ -239,17 +253,39 @@ export function LogView() {
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <Section title="Daily inputs" subtitle="Everything below is saved when you submit" icon={<ClipboardList size={18} />}>
           <div className="space-y-3">
-            <InputRow kind="intake" label="Intake"><span className="text-2xl font-bold tabular-nums">{fmt(intake)}</span><span className="text-sm text-subtle">kcal</span></InputRow>
-            <InputRow kind="expenditure" label="Expenditure">
-              <input aria-label="Expenditure kcal" type="number" min={0} className="input !w-20 text-right" value={log.expenditure || ""} placeholder="0" onChange={(e) => s.patchLog(date, { expenditure: Math.max(0, Number(e.target.value) || 0) })} />
-              <div className="flex flex-col gap-1">
+            <InputRow kind="intake" label="Intake"><span className="text-2xl font-bold tabular-nums">{fmt(intake)}</span><span className="text-sm text-subtle">KCal</span></InputRow>
+            <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-muted/40 p-3">
+              <MetricTile kind="expenditure" />
+              <div className="min-w-[6rem] font-medium">Expenditure</div>
+              {/* 240/480 on the label line, far right. */}
+              <div className="ml-auto mr-4 flex gap-1 sm:mr-8">
                 {[240, 480].map((v) => (
-                  <button key={v} type="button" aria-label={`Set expenditure to ${v} kcal`} className="rounded-md border border-line bg-surface px-2 py-0.5 text-xs font-semibold tabular-nums hover:border-brand hover:text-brand"
+                  <button key={v} type="button" aria-label={`Set expenditure to ${v} KCal`} className="rounded-md border border-line bg-surface px-3 py-1 text-sm font-semibold tabular-nums hover:border-brand hover:text-brand sm:px-4 sm:py-1.5"
                     onClick={() => s.patchLog(date, { expenditure: v })}>{v}</button>
                 ))}
               </div>
-              <span className="text-sm text-subtle">kcal</span>
-            </InputRow>
+              {/* KCal and steps side by side, spread across the full row. */}
+              <div className="grid w-full grid-cols-2 items-center gap-2">
+                <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-2 pr-2 sm:pr-6">
+                  <input aria-label="Expenditure KCal" type="number" min={0} className="input min-w-0 flex-1 text-right" value={log.expenditure || ""} placeholder="0" onChange={(e) => s.patchLog(date, { expenditure: Math.max(0, Number(e.target.value) || 0) })} />
+                  <span className="text-sm text-subtle">KCal</span>
+                </div>
+                <div className="col-start-2 row-start-1 flex min-w-0 items-center gap-2">
+                  <input aria-label="Steps" type="number" min={0} className="input min-w-0 flex-1 text-right" value={stepsRec[date]?.steps || ""} placeholder="0"
+                    onChange={(e) => {
+                      // Replace this day's step-KCal in expenditure with the new figure (delta), so typing never double-counts.
+                      const steps = Math.max(0, Number(e.target.value) || 0);
+                      const kcal = stepKcal(steps, profile.weightKg);
+                      const prev = stepsRec[date]?.kcal ?? 0;
+                      s.patchLog(date, { expenditure: Math.max(0, log.expenditure - prev + kcal) });
+                      const next = { ...stepsRec, [date]: { steps, kcal } };
+                      setStepsRec(next);
+                      try { localStorage.setItem(STEPS_KEY, JSON.stringify(next)); } catch { /* storage full or blocked */ }
+                    }} />
+                  <span className="text-sm text-subtle">Steps</span>
+                </div>
+              </div>
+            </div>
             <InputRow kind="hydration" label="Hydration">
               <button aria-label="Less water" className="btn-ghost !px-3" onClick={() => s.patchLog(date, { hydrationL: Math.max(0, +(log.hydrationL - 0.5).toFixed(1)) })}><Minus size={16} /></button>
               <span className="min-w-[4rem] text-center text-xl font-bold tabular-nums">{log.hydrationL.toFixed(1)} L</span>
@@ -281,17 +317,17 @@ export function LogView() {
           </div>
         </Section>
 
-        <Section title="Targets" subtitle={`Calorie goal = maintenance (TDEE) ${target} kcal`} icon={<Target size={18} />}>
+        <Section title="Targets" subtitle={`Calorie goal = maintenance (TDEE) ${target} KCal`} icon={<Target size={18} />}>
           <div className="space-y-3">
             {alert && (
               <div role="alert" className={`flex items-center gap-2 rounded-xl border-2 px-3 py-2 text-sm font-semibold ${alert.cls}`}><AlertTriangle size={18} />{alert.text}</div>
             )}
-            <BigStat kind="intake" label={remaining >= 0 ? "Calories remaining for today" : "Calories over today"} value={fmt(Math.abs(remaining))} unit="kcal"
-              sub={`${fmt(intake)} eaten of ${fmt(target)}`} note={`Ate ${fmt(intake)} kcal, ${remaining >= 0 ? `${fmt(remaining)} more to go` : `${fmt(-remaining)} over`}`}
+            <BigStat kind="intake" label={remaining >= 0 ? "Calories remaining for today" : "Calories over today"} value={fmt(Math.abs(remaining))} unit="KCal"
+              sub={`${fmt(intake)} eaten of ${fmt(target)}`} note={`Ate ${fmt(intake)} KCal, ${remaining >= 0 ? `${fmt(remaining)} more to go` : `${fmt(-remaining)} over`}`}
               color={pct >= 1 ? "text-bad" : pct >= 0.85 ? "text-bad" : pct >= 0.7 ? "text-mid" : ""} />
             <ProgressBar value={intake} max={target} color={pct >= 0.85 ? "bg-bad" : pct >= 0.7 ? "bg-mid" : "bg-brand"} />
-            <BigStat kind="expenditure" label="Remaining to burn" value={fmt(Math.max(0, profile.expenditureGoal - log.expenditure))} unit="kcal" sub={`${fmt(log.expenditure)} of ${fmt(profile.expenditureGoal)} goal`}
-              note={`Burned ${fmt(log.expenditure)} kcal, ${fmt(Math.max(0, profile.expenditureGoal - log.expenditure))} more to go`} />
+            <BigStat kind="expenditure" label="Remaining to burn" value={fmt(Math.max(0, profile.expenditureGoal - log.expenditure))} unit="KCal" sub={`${fmt(log.expenditure)} of ${fmt(profile.expenditureGoal)} goal`}
+              note={`Burned ${fmt(log.expenditure)} KCal, ${fmt(Math.max(0, profile.expenditureGoal - log.expenditure))} more to go`} />
             <ProgressBar value={log.expenditure} max={profile.expenditureGoal} color="bg-orange-500" />
             <BigStat kind="hydration" label="Remaining to drink" value={Math.max(0, profile.hydrationGoalL - log.hydrationL).toFixed(1)} unit="L" sub={`${log.hydrationL.toFixed(1)} of ${profile.hydrationGoalL} L goal`}
               note={`Drank ${log.hydrationL.toFixed(1)} L, ${Math.max(0, profile.hydrationGoalL - log.hydrationL).toFixed(1)} L more to go`} />
