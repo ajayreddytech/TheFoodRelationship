@@ -57,12 +57,15 @@ const readSteps = (): StepRecord => {
   try { return JSON.parse(localStorage.getItem(STEPS_KEY) || "{}") as StepRecord; } catch { return {}; }
 };
 
-function InputRow({ kind, label, children, tone }: { kind: MetricKind; label: string; children: React.ReactNode; tone?: string }) {
+/** `laptopRow`: on laptop widths (lg and up) the icon, label and controls stay on one line instead of wrapping. */
+function InputRow({ kind, label, children, tone, laptopRow }: { kind: MetricKind; label: string; children: React.ReactNode; tone?: string; laptopRow?: boolean }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-muted/40 p-3">
+    <div className={`flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-muted/40 p-3 ${laptopRow ? "lg:flex-nowrap" : ""}`}>
       <MetricTile kind={kind} tone={tone} />
-      <div className="min-w-[6rem] font-medium">{label}</div>
-      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">{children}</div>
+      <div className={`font-medium ${laptopRow ? "whitespace-nowrap" : "min-w-[6rem]"}`}>{label}</div>
+      <div className={laptopRow
+        ? "flex w-full flex-wrap items-center justify-evenly gap-2 lg:ml-auto lg:w-auto lg:flex-nowrap lg:justify-end"
+        : "ml-auto flex flex-wrap items-center justify-end gap-2"}>{children}</div>
     </div>
   );
 }
@@ -254,15 +257,17 @@ export function LogView() {
         <Section title="Daily inputs" subtitle="Everything below is saved when you submit" icon={<ClipboardList size={18} />}>
           <div className="space-y-3">
             <InputRow kind="intake" label="Intake"><span className="text-2xl font-bold tabular-nums">{fmt(intake)}</span><span className="text-sm text-subtle">KCal</span></InputRow>
-            <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-muted/40 p-3">
-              <MetricTile kind="expenditure" />
-              <div className="min-w-[6rem] font-medium">Expenditure</div>
-              {/* 240/480 on the label line, far right. */}
-              <div className="ml-auto mr-4 flex gap-1 sm:mr-8">
-                {[240, 480].map((v) => (
-                  <button key={v} type="button" aria-label={`Set expenditure to ${v} KCal`} className="rounded-md border border-line bg-surface px-3 py-1 text-sm font-semibold tabular-nums hover:border-brand hover:text-brand sm:px-4 sm:py-1.5"
-                    onClick={() => s.patchLog(date, { expenditure: v })}>{v}</button>
-                ))}
+            <div className="space-y-3 rounded-2xl border border-line bg-muted/40 p-3">
+              {/* Icon, label and 240/480 always on one line, so every phone lays it out the same way. */}
+              <div className="flex items-center gap-3">
+                <MetricTile kind="expenditure" />
+                <div className="min-w-0 flex-1 truncate font-medium">Expenditure</div>
+                <div className="flex shrink-0 gap-1 pr-1 sm:pr-4">
+                  {[240, 480].map((v) => (
+                    <button key={v} type="button" aria-label={`Set expenditure to ${v} KCal`} className="rounded-md border border-line bg-surface px-2.5 py-1 text-sm font-semibold tabular-nums hover:border-brand hover:text-brand sm:px-4 sm:py-1.5"
+                      onClick={() => s.patchLog(date, { expenditure: v })}>{v}</button>
+                  ))}
+                </div>
               </div>
               {/* KCal and steps side by side, spread across the full row. */}
               <div className="grid w-full grid-cols-2 items-center gap-2">
@@ -273,11 +278,10 @@ export function LogView() {
                 <div className="col-start-2 row-start-1 flex min-w-0 items-center gap-2">
                   <input aria-label="Steps" type="number" min={0} className="input min-w-0 flex-1 text-right" value={stepsRec[date]?.steps || ""} placeholder="0"
                     onChange={(e) => {
-                      // Replace this day's step-KCal in expenditure with the new figure (delta), so typing never double-counts.
+                      // The KCal field shows exactly the step-KCal for the steps entered: it replaces whatever was there, never adds to it.
                       const steps = Math.max(0, Number(e.target.value) || 0);
                       const kcal = stepKcal(steps, profile.weightKg);
-                      const prev = stepsRec[date]?.kcal ?? 0;
-                      s.patchLog(date, { expenditure: Math.max(0, log.expenditure - prev + kcal) });
+                      s.patchLog(date, { expenditure: kcal });
                       const next = { ...stepsRec, [date]: { steps, kcal } };
                       setStepsRec(next);
                       try { localStorage.setItem(STEPS_KEY, JSON.stringify(next)); } catch { /* storage full or blocked */ }
@@ -286,10 +290,12 @@ export function LogView() {
                 </div>
               </div>
             </div>
-            <InputRow kind="hydration" label="Hydration">
-              <button aria-label="Less water" className="btn-ghost !px-3" onClick={() => s.patchLog(date, { hydrationL: Math.max(0, +(log.hydrationL - 0.5).toFixed(1)) })}><Minus size={16} /></button>
-              <span className="min-w-[4rem] text-center text-xl font-bold tabular-nums">{log.hydrationL.toFixed(1)} L</span>
-              <button aria-label="More water" className="btn-ghost !px-3" onClick={() => s.patchLog(date, { hydrationL: +(log.hydrationL + 0.5).toFixed(1) })}><Plus size={16} /></button>
+            <InputRow kind="hydration" label="Hydration" laptopRow>
+              <button aria-label="Less water 0.25 L" title="-0.25 L" className="btn-ghost !px-2 !py-1" onClick={() => s.patchLog(date, { hydrationL: Math.max(0, +(log.hydrationL - 0.25).toFixed(2)) })}><Minus size={12} /></button>
+              <button aria-label="Less water" className="btn-ghost !px-3" onClick={() => s.patchLog(date, { hydrationL: Math.max(0, +(log.hydrationL - 0.5).toFixed(2)) })}><Minus size={16} /></button>
+              <span className="min-w-[4rem] text-center text-xl font-bold tabular-nums">{log.hydrationL % 0.5 === 0 ? log.hydrationL.toFixed(1) : log.hydrationL.toFixed(2)} L</span>
+              <button aria-label="More water" className="btn-ghost !px-3" onClick={() => s.patchLog(date, { hydrationL: +(log.hydrationL + 0.5).toFixed(2) })}><Plus size={16} /></button>
+              <button aria-label="More water 0.25 L" title="+0.25 L" className="btn-ghost !px-2 !py-1" onClick={() => s.patchLog(date, { hydrationL: +(log.hydrationL + 0.25).toFixed(2) })}><Plus size={12} /></button>
             </InputRow>
             {s.showNibbles && (
               <InputRow kind="nibbles" label="No Nibbles">
