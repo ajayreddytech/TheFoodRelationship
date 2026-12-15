@@ -46,9 +46,9 @@ const toTimeValue = (iso: string | null) => {
 };
 const fromTimeValue = (date: string, hhmm: string) => (hhmm ? new Date(`${date}T${hhmm}:00`).toISOString() : null);
 
-/** Steps → KCal. Calibrated: 3,200 steps = 240 KCal at 70 kg; scales linearly with current body weight. */
+/** Steps → KCal. Calibrated to the user's own measurement: 3,200 steps = 240 KCal at 117 kg (167 cm); scales linearly with current body weight. */
 const STEP_KCAL_AT_REF = 240 / 3200;
-const STEP_REF_KG = 70;
+const STEP_REF_KG = 117;
 const stepKcal = (steps: number, weightKg: number) => Math.round(steps * STEP_KCAL_AT_REF * (weightKg / STEP_REF_KG));
 /** Steps per date on this device, with the KCal that was added to that day's expenditure. */
 const STEPS_KEY = "tfr-steps";
