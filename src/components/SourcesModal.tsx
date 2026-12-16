@@ -19,7 +19,6 @@ export function SourcesModal({ nutrient, items, subtitle, perDay = 1, onClose }:
           <h2 className="text-xl font-bold">Top sources of {nutrient?.label}</h2>
           <p className="text-xs text-subtle">{subtitle ? `${subtitle} · ` : ""}{div > 1 ? "daily average" : "total"}: {d(total)} {nutrient?.unit}</p>
         </div>
-        <button aria-label="Close" className="btn-ghost !p-2" onClick={onClose}><X size={16} /></button>
       </div>
       {sources.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-subtle">No logged food contributes to {nutrient?.label} here.</p>

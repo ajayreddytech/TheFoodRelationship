@@ -79,8 +79,10 @@ export function useRecorder(onAudio: (a: RecordedAudio) => void) {
     const chunks: Blob[] = [];
     r.ondataavailable = (e) => e.data.size && chunks.push(e.data);
 
-    // Live input level for the UI.
+    // Live input level for the UI. It also records the loudest level heard, so silence is not sent.
     let raf = 0;
+    let meter = false;
+    let heard = 0;
     let actx: AudioContext | null = null;
     try {
       actx = new AudioContext();
@@ -93,6 +95,8 @@ export function useRecorder(onAudio: (a: RecordedAudio) => void) {
         let peak = 0;
         for (const b of buf) peak = Math.max(peak, Math.abs(b - 128));
         setLevel(Math.min(1, peak / 64));
+        meter = true;
+        heard = Math.max(heard, peak);
         raf = requestAnimationFrame(tick);
       };
       tick();
@@ -118,6 +122,7 @@ export function useRecorder(onAudio: (a: RecordedAudio) => void) {
       stopAll();
       setRecording(false);
       if (Date.now() - started < 600 || !chunks.length) { setError("That was too short. Tap the mic and speak for a moment."); return; }
+      if (meter && heard < 8) { setError("Nothing was heard. Tap the mic and speak."); return; }
       setProcessing(true);
       try {
         const data = await blobToWavBase64(new Blob(chunks, { type: r.mimeType || "audio/webm" }));

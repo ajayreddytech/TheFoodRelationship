@@ -98,6 +98,9 @@ create policy "own content" on public.user_content for all
 -- Daily routine checklist (ordered list of {id, text}) so it is the same on every device.
 alter table public.user_content add column if not exists routine jsonb;
 
+-- My Why: purpose, triggers and actions, doomed-life lines and custom sections (one object per user).
+alter table public.user_content add column if not exists reflection jsonb;
+
 -- Live drafts of each day's form (submitted or not) so every device stays in sync.
 create table if not exists public.daily_drafts (
   user_id uuid references auth.users(id) on delete cascade,

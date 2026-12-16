@@ -1,9 +1,9 @@
 "use client";
 
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Gran, GRANS, PeriodWindow, canGoNext, shiftAnchor, windowFor } from "@/lib/period";
 import { todayISO } from "@/lib/dates";
 import { toTitleCase } from "@/lib/text";
@@ -22,7 +22,7 @@ export function PageHeader({ title, subtitle, right }: { title: string; subtitle
 
 /** A clearly bounded block with a tinted header strip. */
 /** `accent` (a hex colour) recolours the whole section: border, header, icon and body. Without it the section uses brand green. */
-export function Section({ title, subtitle, icon, right, children, className = "", collapsed = false, onHeaderClick, expanded, accent }: { title: string; subtitle?: string; icon?: ReactNode; right?: ReactNode; children: ReactNode; className?: string; collapsed?: boolean; onHeaderClick?: () => void; expanded?: boolean; accent?: string }) {
+export function Section({ title, subtitle, icon, right, children, className = "", collapsed = false, onHeaderClick, expanded, accent, titleColor }: { title: string; subtitle?: string; icon?: ReactNode; right?: ReactNode; children: ReactNode; className?: string; collapsed?: boolean; onHeaderClick?: () => void; expanded?: boolean; accent?: string; titleColor?: string }) {
   return (
     <section className={`overflow-hidden rounded-3xl border border-line bg-surface/90 shadow-sm backdrop-blur-sm ${className}`} style={accent ? { borderColor: `${accent}66` } : undefined}>
       <div role={onHeaderClick ? "button" : undefined} aria-expanded={onHeaderClick ? expanded : undefined} onClick={onHeaderClick}
@@ -31,7 +31,7 @@ export function Section({ title, subtitle, icon, right, children, className = ""
         <div className="flex items-center gap-3">
           {icon && <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand/15 text-brand" style={accent ? { backgroundColor: `${accent}26`, color: accent } : undefined}>{icon}</span>}
           <div>
-            <h2 className="font-semibold leading-tight">{toTitleCase(title)}</h2>
+            <h2 className="font-semibold leading-tight" style={titleColor ? { color: titleColor } : undefined}>{toTitleCase(title)}</h2>
             {subtitle && <p className="text-xs text-subtle">{subtitle}</p>}
           </div>
         </div>
@@ -55,8 +55,23 @@ export function Empty({ children }: { children: ReactNode }) {
   return <div className="rounded-2xl border border-dashed border-line p-8 text-center text-sm text-subtle">{children}</div>;
 }
 
-/** Rendered in a portal so ancestors with transform/backdrop-filter/overflow can't shrink or clip it. */
+/** Open pop-ups, oldest first. The last one is the one in front. */
+const modalStack: symbol[] = [];
+const modalListeners = new Set<() => void>();
+const emitModal = () => modalListeners.forEach((f) => f());
+const subscribeModal = (cb: () => void) => { modalListeners.add(cb); return () => { modalListeners.delete(cb); }; };
+
+/** Rendered in a portal so ancestors with transform/backdrop-filter/overflow can't shrink or clip it.
+ *  Only the pop-up in front has a close button and takes clicks; the ones behind it are inactive. */
 export function Modal({ open, onClose, children, title }: { open: boolean; onClose: () => void; children: ReactNode; title: string }) {
+  const id = useRef<symbol>(Symbol("modal")).current;
+  useEffect(() => {
+    if (!open) return;
+    modalStack.push(id);
+    emitModal();
+    return () => { const i = modalStack.indexOf(id); if (i >= 0) modalStack.splice(i, 1); emitModal(); };
+  }, [open, id]);
+  const isTop = useSyncExternalStore(subscribeModal, () => modalStack[modalStack.length - 1] === id, () => false);
   if (!open || typeof document === "undefined") return null;
   return createPortal(
     <div className="fixed inset-0 z-50 grid place-items-end bg-black/50 p-0 sm:place-items-center sm:p-4" onClick={onClose}>
@@ -66,8 +81,9 @@ export function Modal({ open, onClose, children, title }: { open: boolean; onClo
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[90vh] w-full max-w-2xl overflow-auto rounded-t-3xl border border-line bg-surface p-5 shadow-dock sm:rounded-3xl"
+        className={"relative max-h-[90vh] w-full max-w-2xl overflow-auto rounded-t-3xl border border-line bg-surface p-5 shadow-dock sm:rounded-3xl" + (isTop ? "" : " pointer-events-none")}
       >
+        {isTop && <button type="button" aria-label="Close" title="Close" onClick={onClose} className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-xl text-subtle transition hover:bg-muted hover:text-fg active:scale-90"><X size={18} /></button>}
         {children}
       </motion.div>
     </div>,

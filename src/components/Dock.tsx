@@ -1,18 +1,20 @@
 "use client";
 
 import type { ComponentType } from "react";
-import { Apple, Calendar, ClipboardList, CookingPot, LineChart, UtensilsCrossed } from "lucide-react";
+import { BookOpen, Calendar, ClipboardList, Compass, LineChart, Microscope, UtensilsCrossed } from "lucide-react";
 import { useStore, View } from "@/lib/store";
 import { GoalBoardIcon } from "./GoalBoardIcon";
 
-const ITEMS: { id: View; label: string; Icon: ComponentType<{ size?: number | string }> }[] = [
+/** `mobileHidden`: not shown in the phone's bottom bar (still shown on laptops). */
+const ITEMS: { id: View; label: string; Icon: ComponentType<{ size?: number | string }>; mobileHidden?: boolean }[] = [
   { id: "log", label: "Log", Icon: ClipboardList },
   { id: "plan", label: "Meal Plan", Icon: UtensilsCrossed },
-  { id: "calendar", label: "Calendar / History", Icon: Calendar },
+  { id: "calendar", label: "Calendar / History", Icon: Calendar, mobileHidden: true },
   { id: "insights", label: "Insights & Graphs", Icon: LineChart },
-  { id: "nutrients", label: "Nutrient Breakdown", Icon: Apple },
+  { id: "nutrients", label: "Nutrient Breakdown", Icon: Microscope },
   { id: "goal", label: "Goal", Icon: GoalBoardIcon },
-  { id: "recipes", label: "Recipes & Meal Prep", Icon: CookingPot },
+  { id: "why", label: "My Why", Icon: Compass },
+  { id: "guide", label: "Guide", Icon: BookOpen },
 ];
 
 export function Dock() {
@@ -24,10 +26,10 @@ export function Dock() {
       aria-label="Primary"
       className="fixed bottom-3 left-1/2 z-40 flex -translate-x-1/2 gap-1 rounded-2xl border border-line bg-surface/90 p-1.5 shadow-dock backdrop-blur md:bottom-auto md:left-4 md:top-1/2 md:-translate-y-1/2 md:translate-x-0 md:flex-col md:p-2"
     >
-      {ITEMS.map(({ id, label, Icon }) => {
+      {ITEMS.map(({ id, label, Icon, mobileHidden }) => {
         const active = view === id;
         return (
-          <div key={id} className="group relative">
+          <div key={id} className={`group relative${mobileHidden ? " hidden md:block" : ""}`}>
             <button
               onClick={() => setView(id)}
               aria-label={label}

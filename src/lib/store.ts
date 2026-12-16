@@ -8,7 +8,7 @@ import {
 
 export type { RoutineItem } from "./types";
 
-export type View = "log" | "plan" | "calendar" | "insights" | "nutrients" | "recipes" | "guide" | "weight" | "settings" | "routine" | "goal";
+export type View = "log" | "plan" | "calendar" | "insights" | "nutrients" | "recipes" | "guide" | "weight" | "settings" | "routine" | "goal" | "why";
 
 export const DEFAULT_PROFILE: Profile = {
   dob: null,

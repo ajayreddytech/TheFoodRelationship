@@ -67,7 +67,7 @@ export function ConfirmModal({ parsed, onClose, onConfirm, note }: Props) {
 
   return (
     <Modal open={!!parsed} onClose={onClose} title="Confirm meal">
-      {parsed?.editId && <p className="mb-1 text-xs font-medium uppercase tracking-wide text-brand">Editing logged meal</p>}
+      {parsed?.editId && <p className="mb-1 text-xs font-medium tracking-wide text-brand">Editing logged meal</p>}
       <div className="mb-1 flex items-center justify-between gap-2">
         <div>
           <select aria-label="Meal bucket" value={bucket} onChange={(e) => setBucket(e.target.value as MealBucket)} className="rounded-lg bg-transparent text-2xl font-bold outline-none">

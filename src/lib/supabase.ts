@@ -144,7 +144,7 @@ export async function pullDrafts(uid: string): Promise<DailyLog[]> {
   return ((data ?? []) as { data: DailyLog }[]).map((r) => r.data);
 }
 
-export interface ContentRow { plans: unknown; recipes: unknown; guide: unknown; faqs: unknown }
+export interface ContentRow { plans: unknown; recipes: unknown; guide: unknown; faqs: unknown; reflection?: unknown }
 
 export async function pushContent(uid: string, c: ContentRow) {
   if (!supabase) return;
@@ -154,7 +154,7 @@ export async function pushContent(uid: string, c: ContentRow) {
 
 export async function pullContent(uid: string): Promise<ContentRow | null> {
   if (!supabase) return null;
-  const { data, error } = await supabase.from("user_content").select("plans,recipes,guide,faqs").eq("user_id", uid).maybeSingle();
+  const { data, error } = await supabase.from("user_content").select("plans,recipes,guide,faqs,reflection").eq("user_id", uid).maybeSingle();
   if (error) throw error;
   return (data as ContentRow | null) ?? null;
 }

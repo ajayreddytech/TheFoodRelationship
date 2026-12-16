@@ -22,6 +22,8 @@ import { toTitleCase } from "@/lib/text";
 import { claimPending, PendingMeal } from "@/lib/pendingMeals";
 import { ParseResult, toParseResult } from "@/lib/parseClient";
 import { PendingMeals, recoveredNote } from "./PendingMeals";
+import { TodayPlanModal } from "./TodayPlanModal";
+import { PlanPreview } from "./PlanPreview";
 
 
 const QUOTES = [
@@ -118,11 +120,20 @@ export function LogView() {
   const [parsed, setParsed] = useState<ParsedFood | null>(null);
   const [multi, setMulti] = useState<{ blocks: ParsedFood[]; transcript?: string } | null>(null);
   const [saved, setSaved] = useState(false);
-  const [planProfile, setPlanProfile] = useState(false);
   /** A saved entry (kept on this device) being confirmed; it is removed only once confirmed. */
   const [pendingReview, setPendingReview] = useState<PendingMeal | null>(null);
   /** The whole Meals dropdown; starts closed. */
   const [mealsOpen, setMealsOpen] = useState(false);
+  // Today's meal plan starts open on laptops and closed on phones.
+  const [planPop, setPlanPop] = useState(false);
+  const [wideScreen, setWideScreen] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia("(min-width: 768px)");
+    const update = () => setWideScreen(m.matches);
+    update();
+    m.addEventListener("change", update);
+    return () => m.removeEventListener("change", update);
+  }, []);
   /** Steps per day (loaded after mount so server and client render the same). */
   const [stepsRec, setStepsRec] = useState<StepRecord>({});
   useEffect(() => setStepsRec(readSteps()), []);
@@ -185,7 +196,7 @@ export function LogView() {
         {v ? (
           <>
             <div className="flex-1 rounded-xl border border-brand/40 bg-brand/10 px-3 py-2">
-              <div className="text-[11px] uppercase tracking-wide text-subtle">{which === "firstMealAt" ? "Clocked in" : "Clocked off"}</div>
+              <div className="text-[11px] tracking-wide text-subtle">{which === "firstMealAt" ? "Clocked in" : "Clocked off"}</div>
               <input aria-label={which === "firstMealAt" ? "Clock in time" : "Clock off time"} type="time" className="bg-transparent text-lg font-bold outline-none"
                 value={toTimeValue(v)} onChange={(e) => s.patchLog(date, { [which]: fromTimeValue(date, e.target.value) })} />
             </div>
@@ -228,15 +239,19 @@ export function LogView() {
           </div>
         </Section>
 
-        <Section title="Today's meal plan" subtitle={planItems.length ? `${fmt(planCal)} KCal planned` : "Nothing planned"} icon={<CalendarCheck size={18} />}>
-          {planItems.length > 0 && (<ul className="max-h-56 space-y-1 overflow-y-auto text-sm">{planItems.map((i, k) => (<li key={k} className="flex justify-between gap-2"><span className="truncate">{i.name} <span className="text-subtle">({i.quantity})</span></span><span className="tabular-nums text-orange-500">{fmt(i.calories)}</span></li>))}</ul>)}
-          {planItems.length > 0 && <button className="btn-ghost mt-3 w-full !py-2" onClick={() => setPlanProfile(true)}>Nutrition info</button>}
-        </Section>
-        <NutrientModal kind={planProfile ? "all" : null} subtitle="Today's meal plan · whole day" items={planItems} calories={planCal} onClose={() => setPlanProfile(false)} />
+        {/* Dropdown: closed by default on phones, open on laptops */}
+        <div role="button" tabIndex={0} aria-label="Open today's meal plan" onClick={() => setPlanPop(true)} onKeyDown={(e) => { if (e.key === "Enter") setPlanPop(true); }} className="cursor-pointer">
+          <Section title="Today's meal plan" subtitle={planItems.length ? `${fmt(planCal)} KCal planned` : "Nothing planned"} icon={<CalendarCheck size={18} />} collapsed={!wideScreen}>
+            {planItems.length ? (
+              <PlanPreview items={planItems} />
+            ) : <p className="text-sm text-subtle">Nothing planned yet. Tap here to add one.</p>}
+          </Section>
+        </div>
+        <TodayPlanModal open={planPop} onClose={() => setPlanPop(false)} />
       </div>
       <PendingMeals canAutoOpen={!parsed && !multi && !pendingReview} onReview={reviewPending} />
       {/* Meals: two columns, filled top to bottom */}
-      <Section title="Meals" subtitle="Tap the mic or type below — meals land in the right bucket" icon={<Utensils size={18} />} collapsed={!mealsOpen}
+      <Section title="Meals" subtitle="Speak or type below" icon={<Utensils size={18} />} collapsed={!mealsOpen}
         expanded={mealsOpen} onHeaderClick={() => setMealsOpen((o) => !o)}
         right={<ChevronDown size={18} className={`shrink-0 text-subtle transition ${mealsOpen ? "rotate-180" : ""}`} />}>
         {mealsOpen && <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
@@ -273,7 +288,10 @@ export function LogView() {
               {/* Icon, label and 240/480 always on one line, so every phone lays it out the same way. */}
               <div className="flex items-center gap-3">
                 <MetricTile kind="expenditure" />
-                <div className="min-w-0 flex-1 truncate font-medium">Expenditure</div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-medium">Expenditure</div>
+                  <p className="text-[11px] italic text-subtle">Constant Japa Walks.</p>
+                </div>
                 <div className="flex shrink-0 gap-1 pr-1 sm:pr-4">
                   {[240, 480].map((v) => (
                     <button key={v} type="button" aria-label={`Set expenditure to ${v} KCal`} className="rounded-md border border-line bg-surface px-2.5 py-1 text-sm font-semibold tabular-nums hover:border-brand hover:text-brand sm:px-4 sm:py-1.5"

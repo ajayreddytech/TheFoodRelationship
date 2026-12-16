@@ -156,7 +156,7 @@ function DayRow({ d, remainingLabel, live }: { d: GoalDay; remainingLabel: strin
 
   return (
     <motion.li initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
-      <span className="w-28 shrink-0 font-medium">{live ? "Today" : fmtDay(d.date)}{live && <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase text-subtle">Live</span>}</span>
+      <span className="w-28 shrink-0 font-medium">{live ? "Today" : fmtDay(d.date)}{live && <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-subtle">Live</span>}</span>
       <span className={`flex items-center gap-1.5 font-semibold tabular-nums ${tone}`}>
         <Icon size={16} />
         {text}
@@ -327,7 +327,7 @@ export function GoalView() {
         <GoalCircle remaining={snap.remainingKcal} base={snap.baseKcal} reached={snap.reached} wrong={snap.wrong} />
 
         <div className="mt-5 text-center">
-          <p className={`text-sm font-semibold uppercase tracking-wide ${tone}`}>{headline}</p>
+          <p className={`text-sm font-semibold tracking-wide ${tone}`}>{headline}</p>
           <motion.p key={`${fmt(conv(toGoKg), 1)}-${unit}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="text-4xl font-bold tabular-nums">
             {fmt(conv(toGoKg), 1)} <span className="text-lg font-semibold text-subtle">{unit}</span>
           </motion.p>

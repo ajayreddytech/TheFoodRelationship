@@ -79,7 +79,7 @@ export async function correctInput(audio: RecordedAudio, ctx: CorrectionContext,
     name: ctx.name,
     cooked_weight_g: ctx.cookedWeightG,
     servings: ctx.servings,
-    blocks: ctx.blocks.map((b, block) => ({ block, bucket: target === "meal" ? b.bucket : undefined, items: b.items.map((i, index) => ({ index, name: i.name, quantity: i.quantity, calories: Math.round(i.calories) })) })),
+    blocks: ctx.blocks.map((b, block) => ({ block, bucket: b.bucket, items: b.items.map((i, index) => ({ index, name: i.name, quantity: i.quantity, calories: Math.round(i.calories) })) })),
   };
   let res: Response;
   try {
@@ -101,13 +101,19 @@ export async function correctInput(audio: RecordedAudio, ctx: CorrectionContext,
   }));
   for (const s of c.set_bucket) if (blocks[s.block]) blocks[s.block] = { ...blocks[s.block], bucket: s.target_bucket };
   for (const a of c.add) {
-    let bi = a.block != null && a.block < blocks.length ? a.block : -1;
-    if (bi < 0 && target !== "meal") bi = 0; // plans and batches have a single table
-    if (bi < 0) {
-      const want = a.target_bucket ?? guessBucket();
-      bi = blocks.findIndex((b) => b.bucket === want);
-      if (bi < 0) { blocks = [...blocks, { bucket: want, items: [] }]; bi = blocks.length - 1; }
-    }
+    // Cooking has one table. Meals and plans are split by bucket, so a new food goes to the bucket the user named.
+    const byBucket = (want: MealBucket) => {
+      let i = blocks.findIndex((b) => b.bucket === want);
+      if (i < 0) { blocks = [...blocks, { bucket: want, items: [] }]; i = blocks.length - 1; }
+      return i;
+    };
+    const hasBlock = a.block != null && a.block >= 0 && a.block < blocks.length;
+    let bi: number;
+    if (target === "cook") bi = 0;
+    else if (target === "meal" && hasBlock) bi = a.block as number;
+    else if (a.target_bucket) bi = byBucket(a.target_bucket);
+    else if (hasBlock) bi = a.block as number;
+    else bi = byBucket(guessBucket());
     blocks[bi] = { ...blocks[bi], items: [...blocks[bi].items, a.item] };
   }
   blocks = blocks.filter((b) => b.items.length > 0);

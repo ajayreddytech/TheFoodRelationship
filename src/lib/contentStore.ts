@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { FAQS, Faq, GUIDE_SECTIONS, GuideSection, PROPORTIONS, RECIPE_CATEGORIES, RECIPE_TIPS, RecipeCategory, TRY_IDEAS, WEEK_PLAN } from "./guide";
 import type { FoodItem } from "./types";
+import { EMPTY_REFLECTION, Reflection } from "./reflection";
 import { todayISO } from "./dates";
 import { pullContent, pushContent, syncMessage } from "./supabase";
 import { useStore } from "./store";
@@ -33,9 +34,12 @@ interface ContentData {
   recipes: RecipeCategory[];
   guide: GuideSection[];
   faqs: Faq[];
+  /** My Why: purpose, triggers and actions, doomed-life lines, and your own sections. */
+  reflection: Reflection;
 }
 
 interface ContentState extends ContentData {
+  saveReflection: (r: Reflection) => void;
   addItem: (list: List, id: string, text: string) => void;
   editItem: (list: List, id: string, index: number, text: string) => void;
   removeItem: (list: List, id: string, index: number) => void;
@@ -49,6 +53,9 @@ interface ContentState extends ContentData {
   clearPlan: (date: string) => void;
   /** Replaces the whole plan for a date, optionally moving it to another date. */
   replacePlan: (from: string, to: string, items: FoodItem[]) => void;
+  /** The last deleted plan, so it can be brought back. Kept on this device only. */
+  lastDeleted: { date: string; items: FoodItem[] } | null;
+  restorePlan: () => void;
   /** Drops plans for days before today. */
   pruneOldPlans: () => void;
   hydrateContent: (uid: string) => Promise<void>;
@@ -62,7 +69,7 @@ const mapList = (st: ContentData, list: List, id: string, f: (items: string[]) =
 let timer: ReturnType<typeof setTimeout> | undefined;
 /** True from a local edit until its upload finishes, so a background pull can't overwrite it. */
 let dirty = false;
-const pick = (s: ContentData): ContentData => ({ plans: s.plans, recipes: s.recipes, guide: s.guide, faqs: s.faqs });
+const pick = (s: ContentData): ContentData => ({ plans: s.plans, recipes: s.recipes, guide: s.guide, faqs: s.faqs, reflection: s.reflection });
 
 /** Debounced upload of all editable content for the signed-in user. */
 function schedulePush() {
@@ -84,9 +91,12 @@ export const useContent = create<ContentState>()(
       const upd = (fn: (st: ContentState) => Partial<ContentData>) => { set(fn); schedulePush(); };
       return {
         plans: {},
+        lastDeleted: null,
         recipes: defaultRecipes(),
         guide: defaultGuide(),
         faqs: clone(FAQS),
+        reflection: clone(EMPTY_REFLECTION),
+        saveReflection: (r) => upd(() => ({ reflection: r })),
         addItem: (list, id, text) => upd((st) => mapList(st, list, id, (a) => [...a, text.trim()])),
         editItem: (list, id, index, text) => upd((st) => mapList(st, list, id, (a) => a.map((x, i) => (i === index ? text.trim() : x)))),
         removeItem: (list, id, index) => upd((st) => mapList(st, list, id, (a) => a.filter((_, i) => i !== index))),
@@ -109,7 +119,17 @@ export const useContent = create<ContentState>()(
         editFaq: (index, q, a) => upd((st) => ({ faqs: st.faqs.map((f, i) => (i === index ? { q: q.trim(), a: a.trim() } : f)) })),
         removeFaq: (index) => upd((st) => ({ faqs: st.faqs.filter((_, i) => i !== index) })),
         addPlan: (date, items) => upd((st) => ({ plans: { ...st.plans, [date]: [...(st.plans[date] ?? []), ...items] } })),
-        clearPlan: (date) => upd((st) => { const plans = { ...st.plans }; delete plans[date]; return { plans }; }),
+        clearPlan: (date) => {
+          const items = get().plans[date];
+          upd((st) => { const plans = { ...st.plans }; delete plans[date]; return { plans }; });
+          if (items?.length) set({ lastDeleted: { date, items } });
+        },
+        restorePlan: () => {
+          const d = get().lastDeleted;
+          if (!d) return;
+          if (!get().plans[d.date]) upd((st) => ({ plans: { ...st.plans, [d.date]: d.items } }));
+          set({ lastDeleted: null });
+        },
         replacePlan: (from, to, items) => upd((st) => {
           const plans = { ...st.plans };
           delete plans[from];
@@ -131,6 +151,7 @@ export const useContent = create<ContentState>()(
             recipes: (r.recipes as RecipeCategory[] | null) ?? get().recipes,
             guide: (r.guide as GuideSection[] | null) ?? get().guide,
             faqs: (r.faqs as Faq[] | null) ?? get().faqs,
+            reflection: (r.reflection as Reflection | null) ?? get().reflection,
           };
           if (JSON.stringify(next) !== JSON.stringify(pick(get()))) set(next);
           get().pruneOldPlans();

@@ -1,31 +1,28 @@
 "use client";
 
 import { type ComponentType, useState } from "react";
-import { BookOpen, ClipboardCheck, Menu, Settings, X } from "lucide-react";
+import { ClipboardCheck, CookingPot, Menu, Settings, X } from "lucide-react";
 import { useStore, View } from "@/lib/store";
 import { DigitalScale } from "./icons";
 
 const ITEMS: { id: View; label: string; Icon: ComponentType<{ size?: string | number }> }[] = [
-  { id: "routine", label: "Routine", Icon: ClipboardCheck },
-  { id: "guide", label: "Guide", Icon: BookOpen },
-  { id: "weight", label: "Weight Tracking", Icon: DigitalScale },
   { id: "settings", label: "Settings", Icon: Settings },
+  { id: "weight", label: "Weight Tracking", Icon: DigitalScale },
+  { id: "recipes", label: "Recipes & Meal Prep", Icon: CookingPot },
+  { id: "routine", label: "Routine", Icon: ClipboardCheck },
 ];
 
-/** Top-right shortcuts for the secondary pages. On small screens they fold into a menu button that expands them in a row. */
+/** Top-right menu. A menu button opens the shortcuts, which stack downward, one under another. */
 export function HeaderNav() {
   const view = useStore((s) => s.view);
   const setView = useStore((s) => s.setView);
   const [open, setOpen] = useState(false);
 
-  const go = (id: View) => {
-    setView(id);
-    setOpen(false);
-  };
+  const go = (id: View) => setView(id);
 
   return (
-    <nav aria-label="Secondary" className="fixed right-3 top-3 z-40 flex items-center gap-1 rounded-2xl border border-line bg-surface/90 p-1 shadow-dock backdrop-blur sm:right-5">
-      <div id="secondary-menu" className={`${open ? "flex" : "hidden"} items-center gap-1 sm:flex`}>
+    <nav aria-label="Secondary" className="fixed right-3 top-3 z-40 flex flex-col-reverse items-end gap-1 rounded-2xl border border-line bg-surface/90 p-1 shadow-dock backdrop-blur sm:right-5 sm:flex-row sm:items-center sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
+      <div id="secondary-menu" className={`${open ? "flex" : "hidden"} flex-col items-center gap-1 sm:flex sm:flex-row-reverse`}>
         {ITEMS.map(({ id, label, Icon }) => {
           const active = view === id;
           return (
@@ -38,7 +35,7 @@ export function HeaderNav() {
               >
                 <Icon size={19} />
               </button>
-              <span className="pointer-events-none absolute right-0 top-full mt-2 hidden whitespace-nowrap rounded-lg bg-fg px-2 py-1 text-xs text-bg opacity-0 transition group-hover:opacity-100 md:block">{label}</span>
+              <span className="pointer-events-none absolute right-full top-1/2 mr-2 hidden -translate-y-1/2 whitespace-nowrap rounded-lg bg-fg px-2 py-1 text-xs text-bg opacity-0 transition group-hover:opacity-100 md:block">{label}</span>
             </div>
           );
         })}

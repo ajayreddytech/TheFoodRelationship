@@ -17,10 +17,12 @@ export function EditToggle({ manage, onToggle }: { manage: boolean; onToggle: ()
 }
 
 /** A clean list; edit mode reveals per-item edit/delete and an add box. The Edit toggle is shown here unless toolbar={false}. */
-export function EditableList({ items, onAdd, onEdit, onRemove, numbered, layout = "grid-cols-1 sm:grid-cols-2", placeholder = "Add a new item…", manage: manageProp, onManageChange, toolbar = true, centered = false }: {
+export function EditableList({ items, onAdd, onEdit, onRemove, numbered, layout = "grid-cols-1 sm:grid-cols-2", placeholder = "Add a new item…", manage: manageProp, onManageChange, toolbar = true, centered = false, columns = false }: {
   items: string[]; onAdd: (t: string) => void; onEdit: (i: number, t: string) => void; onRemove: (i: number) => void;
   numbered?: boolean; layout?: string; placeholder?: string;
   manage?: boolean; onManageChange?: (m: boolean) => void; toolbar?: boolean;
+  /** Laptops: two columns that fill top to bottom, so numbers run down the left column, then the right. */
+  columns?: boolean;
   /** No bullet; each item's text sits in the middle of its box. */
   centered?: boolean;
 }) {
@@ -42,9 +44,9 @@ export function EditableList({ items, onAdd, onEdit, onRemove, numbered, layout 
           <EditToggle manage={manage} onToggle={() => (manage ? done() : setManage(true))} />
         </div>
       )}
-      <ul className={`grid gap-2 ${layout}`}>
+      <ul className={columns ? "block md:columns-2 md:gap-x-2" : `grid gap-2 ${layout}`}>
         {items.map((t, i) => (
-          <li key={i} className={`flex gap-3 rounded-xl bg-muted/50 px-3 py-2.5 text-sm ${centered ? "items-center" : "items-start"}`}>
+          <li key={i} className={`flex gap-3 rounded-xl bg-muted/50 px-3 py-2.5 text-sm ${centered ? "items-center" : "items-start"} ${columns ? "mb-2 break-inside-avoid" : ""}`}>
             {centered ? null : numbered ? <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand/15 text-xs font-bold text-brand">{i + 1}</span> : <span className="text-brand" aria-hidden>●</span>}
             {manage && editing === i ? (
               <>

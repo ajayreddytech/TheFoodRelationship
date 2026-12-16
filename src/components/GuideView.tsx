@@ -33,7 +33,7 @@ export function GuideView() {
       {section ? (
         <Section title={section.title} subtitle={section.subtitle} icon={<span aria-hidden>{section.emoji}</span>} accent={accentFor(section.emoji)}
           right={<EditToggle manage={listManage} onToggle={() => setListManage((m) => !m)} />}>
-          <EditableList numbered toolbar={false} manage={listManage} onManageChange={setListManage} layout="md:grid-cols-2" items={section.points} placeholder="Add a new point…"
+          <EditableList numbered toolbar={false} manage={listManage} onManageChange={setListManage} columns items={section.points} placeholder="Add a new point…"
             onAdd={(t) => addItem("guide", section.id, t)} onEdit={(i, t) => editItem("guide", section.id, i, t)} onRemove={(i) => removeItem("guide", section.id, i)} />
         </Section>
       ) : (

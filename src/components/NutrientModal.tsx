@@ -58,7 +58,6 @@ export function NutrientModal({ kind, subtitle, items, calories, onClose }: { ki
           <h2 className="text-xl font-bold">{cfg.title}</h2>
           <p className="text-xs text-subtle">{subtitle}{kind !== "micro" ? ` · ${fmt(calories)} KCal` : ""} · compared with your personal daily targets</p>
         </div>
-        <button aria-label="Close" className="btn-ghost !p-2" onClick={onClose}><X size={16} /></button>
       </div>
       <div className="space-y-4">
         {cfg.groups.map((g) => {
@@ -66,14 +65,14 @@ export function NutrientModal({ kind, subtitle, items, calories, onClose }: { ki
           if (!defs.length) return null;
           return (
             <div key={g}>
-              <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-subtle">{g}</div>
+              <div className="mb-1.5 text-xs font-semibold tracking-wide text-subtle">{g}</div>
               <div className="grid gap-2 sm:grid-cols-2">{defs.map(tile)}</div>
             </div>
           );
         })}
         {unwanted.length > 0 && (
           <div>
-            <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-subtle">The best keep these low</div>
+            <div className="mb-1.5 text-xs font-semibold tracking-wide text-subtle">The best keep these low</div>
             <div className="grid gap-2 sm:grid-cols-2">{unwanted.map(tile)}</div>
           </div>
         )}

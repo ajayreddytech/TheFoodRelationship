@@ -27,7 +27,11 @@
 [data-palette="crimson"] { --brand: 225 29 72; --accent: 249 115 22; }
 [data-palette="amber"] { --brand: 217 119 6; --accent: 16 185 129; }
 
+input, textarea, select, button { text-transform: inherit; }
+
+/* Every word starts with a capital letter. Display only: the stored text is not changed. */
 body {
+  text-transform: capitalize;
   background: rgb(var(--bg));
   color: rgb(var(--fg));
   transition: background-color 0.3s, color 0.3s;
@@ -59,3 +63,8 @@ select option, select optgroup {
   .input { @apply w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand/50; }
   .label { @apply mb-1 block text-xs font-medium text-subtle; }
 }
+
+/* ---------- My Why: the glow and the section backgrounds of The Sexual Alchemist ---------- */
+.why-view .sec-gold { background: radial-gradient(120% 80% at 0% 0%, rgba(217, 178, 95, .16), transparent 60%), rgb(var(--surface)); }
+.why-view .sec-orange { background: radial-gradient(120% 80% at 100% 0%, rgba(255, 122, 26, .16), transparent 60%), rgb(var(--surface)); }
+.why-view .sec-red { background: radial-gradient(120% 80% at 0% 100%, rgba(255, 59, 78, .16), transparent 60%), rgb(var(--surface)); }

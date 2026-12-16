@@ -47,6 +47,8 @@ export interface FoodItem {
   micros: Micros;
   /** Set on items that are a share of a cooked batch, so they follow later edits to that batch. */
   batch?: { id: string; fraction: number };
+  /** Set on items in a meal plan: the meal they are planned for. */
+  planBucket?: MealBucket;
 }
 
 export interface PlannedMeal { id: string; bucket: MealBucket; items: FoodItem[] }
