@@ -40,10 +40,54 @@ async function blobToWavBase64(blob: Blob): Promise<string> {
 }
 
 /**
- * Tap-to-record microphone (like ChatGPT / Gemini). Audio is sent to Gemini for transcription,
- * which works in every browser, unlike the Web Speech API.
+ * Live speech-to-text, used only as the readable copy of a voice entry (the AI still hears the audio).
+ * Best effort: where the browser has no speech recognition, or it fails, the entry simply has no text.
  */
-export function useRecorder(onAudio: (a: RecordedAudio) => void) {
+function listenForText() {
+  const w = window as unknown as { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any };
+  const SR = w.SpeechRecognition ?? w.webkitSpeechRecognition;
+  if (!SR) return null;
+  let sr: any;
+  try { sr = new SR(); } catch { return null; }
+  const parts: string[] = [];
+  let listening = true;
+  let finished: Promise<string> | null = null;
+  sr.continuous = true;
+  sr.interimResults = false;
+  // en-IN copes best with English mixed with Hindi; Telugu is not reliably recognised here.
+  sr.lang = "en-IN";
+  sr.onresult = (e: any) => {
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) parts.push(String(e.results[i][0].transcript).trim());
+    }
+  };
+  // The browser may end recognition on a pause; keep it going until the user stops.
+  sr.onend = () => { if (listening) { try { sr.start(); } catch { listening = false; } } };
+  sr.onerror = () => { listening = false; };
+  try { sr.start(); } catch { return null; }
+  const text = () => parts.filter(Boolean).join(" ").trim();
+  return {
+    /** Stops listening and resolves with what was heard (never waits more than about 1.5 s). */
+    finish: (): Promise<string> => {
+      if (!finished) {
+        listening = false;
+        finished = new Promise<string>((resolve) => {
+          const done = () => resolve(text());
+          sr.onend = done;
+          try { sr.stop(); } catch { done(); }
+          setTimeout(done, 1500);
+        });
+      }
+      return finished;
+    },
+  };
+}
+
+/**
+ * Tap-to-record microphone (like ChatGPT / Gemini). Audio is sent to Gemini for transcription, which works
+ * in every browser. Alongside it, the browser's speech recognition (where available) gives the readable text.
+ */
+export function useRecorder(onAudio: (a: RecordedAudio, transcript: string) => void) {
   const [supported, setSupported] = useState(false);
   const [recording, setRecording] = useState(false);
   const [processing, setProcessing] = useState(false);
@@ -116,17 +160,19 @@ export function useRecorder(onAudio: (a: RecordedAudio) => void) {
       actx?.close().catch(() => {});
       setLevel(0);
     };
-    cleanup.current = () => { if (r.state === "recording") { r.onstop = null; r.stop(); } stopAll(); };
+    let speech: ReturnType<typeof listenForText> = null;
+    cleanup.current = () => { speech?.finish(); if (r.state === "recording") { r.onstop = null; r.stop(); } stopAll(); };
 
     r.onstop = async () => {
       stopAll();
       setRecording(false);
+      const spoken = speech ? speech.finish() : Promise.resolve("");
       if (Date.now() - started < 600 || !chunks.length) { setError("That was too short. Tap the mic and speak for a moment."); return; }
       if (meter && heard < 8) { setError("Nothing was heard. Tap the mic and speak."); return; }
       setProcessing(true);
       try {
         const data = await blobToWavBase64(new Blob(chunks, { type: r.mimeType || "audio/webm" }));
-        cb.current({ mimeType: "audio/wav", data });
+        cb.current({ mimeType: "audio/wav", data }, await spoken);
       } catch {
         setError("Couldn't read the recording. Please try again or type instead.");
       } finally {
@@ -136,6 +182,7 @@ export function useRecorder(onAudio: (a: RecordedAudio) => void) {
     rec.current = r;
     setSeconds(0);
     r.start(250);
+    speech = listenForText();
     setRecording(true);
   }, []);
 

@@ -102,10 +102,16 @@ export async function retryPending(id: string): Promise<void> {
   notifyPendingChanged();
 }
 
-/** Asks the server to retry this user's due entries now. Safe to call often. */
-export async function processPending(): Promise<void> {
+/**
+ * Asks the server to retry this user's due entries now. Safe to call often. Returns the server's complaint
+ * (for example "retry is not configured"), or null when all is well or the server could not be reached.
+ */
+export async function processPending(): Promise<string | null> {
   const { data } = await client().auth.getSession();
   const token = data.session?.access_token;
-  if (!token) return;
-  await fetch("/api/pending", { method: "POST", headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+  if (!token) return null;
+  const res = await fetch("/api/pending", { method: "POST", headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
+  if (!res || res.ok) return null;
+  const body = await res.json().catch(() => null);
+  return typeof body?.error === "string" ? body.error : `Server retry failed (HTTP ${res.status}).`;
 }

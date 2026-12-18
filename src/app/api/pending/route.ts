@@ -59,13 +59,16 @@ export async function POST(req: Request) {
     if (!claimed?.length) continue;
 
     const attempts = row.attempts + 1;
+    // Record the try before calling the AI, so a call the host cuts short still counts and backs off.
+    await db.from("pending_meals").update({ attempts, next_try_at: new Date(Date.now() + backoffMs(attempts)).toISOString() }).eq("id", row.id);
     let patch: Record<string, unknown>;
     try {
       const res = await fetch(`${origin}/api/parse-food`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          text: row.text ?? undefined,
+          // A voice entry sends its audio only; its text is just the readable copy.
+          text: row.audio_b64 ? undefined : row.text ?? undefined,
           audio: row.audio_b64 ? { mimeType: row.audio_mime ?? "audio/wav", data: row.audio_b64 } : undefined,
           mode: "meal",
           hour: row.hour,
@@ -77,7 +80,9 @@ export async function POST(req: Request) {
       const data = await res.json().catch(() => null);
       if (res.ok && data?.kind) {
         // Reached the AI: keep the reply, drop the audio.
-        patch = { status: "ready", result: data, audio_b64: null, audio_mime: null, last_error: null, attempts, locked_until: null, next_try_at: null };
+        // The AI's transcript replaces the browser's guess, so the card shows what was really said.
+        const heard = typeof data.transcript === "string" && data.transcript.trim() ? data.transcript.trim() : row.text;
+        patch = { status: "ready", text: heard, result: data, audio_b64: null, audio_mime: null, last_error: null, attempts, locked_until: null, next_try_at: null };
       } else {
         const message = data?.error ?? `The AI service returned HTTP ${res.status}.`;
         const busy = !data || RETRY_STATUS.includes(res.status);

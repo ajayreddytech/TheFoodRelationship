@@ -5,7 +5,10 @@ import { CalendarCheck, ChefHat, Loader2, Mic, Send, Sparkles, Square, Utensils 
 import { ParseMode, ParseResult, parseInput } from "@/lib/parseClient";
 import { enqueuePending, isRetryable } from "@/lib/pendingMeals";
 import { useStore } from "@/lib/store";
-import { useRecorder } from "@/lib/useRecorder";
+import { RecordedAudio, useRecorder } from "@/lib/useRecorder";
+
+/** What one send carries: typed text, or a recording plus the text heard while recording. */
+type Input = { text?: string; audio?: RecordedAudio; transcript?: string };
 
 const META: Record<ParseMode, { label: string; Icon: typeof Utensils; placeholder: string }> = {
   meal: { label: "Log", Icon: Utensils, placeholder: "e.g. Breakfast was 2 idlis, lunch was dal rice, or “I ate a third of the biryani for dinner”" },
@@ -24,15 +27,16 @@ export function CommandBar({ modes, onResult }: { modes: ParseMode[]; onResult: 
   const uid = useStore((st) => st.userId);
 
   /** Keeps a meal the AI could not be reached for (in the cloud, so every device sees it). Needs sign-in. */
-  const keepForLater = async (input: { text?: string; audio?: Parameters<typeof parseInput>[0]["audio"] }) => {
+  const keepForLater = async (input: Input) => {
     if (!uid) return false;
-    return enqueuePending(uid, { text: input.text || undefined, audio: input.audio, logDate: selectedDate, hour: new Date().getHours() });
+    // A voice entry keeps what was heard as its readable text, so the saved card can show it.
+    return enqueuePending(uid, { text: input.text || input.transcript || undefined, audio: input.audio, logDate: selectedDate, hour: new Date().getHours() });
   };
 
-  const handle = async (input: { text?: string; audio?: Parameters<typeof parseInput>[0]["audio"] }) => {
+  const handle = async (input: Input) => {
     setBusy(true); setErr(null);
     try {
-      onResult(await parseInput({ ...input, mode }), mode);
+      onResult(await parseInput({ text: input.text, audio: input.audio, mode }), mode);
       setText("");
     } catch (e) {
       if (mode === "meal" && isRetryable(e) && (await keepForLater(input))) setText("");
@@ -40,13 +44,13 @@ export function CommandBar({ modes, onResult }: { modes: ParseMode[]; onResult: 
     }
     setBusy(false);
   };
-  const rec = useRecorder((audio) => handle({ audio }));
+  const rec = useRecorder((audio, transcript) => handle({ audio, transcript }));
 
   return (
-    <div className="fixed inset-x-3 bottom-20 z-30 mx-auto max-w-3xl md:bottom-4 md:left-28">
+    <div className="fixed left-[158px] right-3 bottom-[76px] z-30 mx-auto max-w-3xl md:inset-x-3 md:bottom-4 md:left-28">
       {(err || rec.error) && <p role="alert" className="mb-1 rounded-lg bg-bad/15 px-3 py-1 text-sm text-bad">{err ?? rec.error}</p>}
-      <form className="flex items-center gap-2 rounded-2xl border border-line bg-surface p-2 shadow-xl" onSubmit={(e) => { e.preventDefault(); if (text.trim()) handle({ text }); }}>
-        <div className="flex shrink-0 rounded-xl bg-muted p-0.5 text-xs">
+      <form className="flex items-center gap-1 rounded-2xl border border-line bg-surface p-1.5 shadow-xl md:gap-2 md:p-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) handle({ text }); }}>
+        <div className="hidden shrink-0 rounded-xl bg-muted p-0.5 text-xs md:flex">
           {modes.map((m) => {
             const { Icon, label } = META[m];
             return (
@@ -56,7 +60,7 @@ export function CommandBar({ modes, onResult }: { modes: ParseMode[]; onResult: 
             );
           })}
         </div>
-        <input aria-label="Describe your food" className="input !border-0 !bg-transparent flex-1" value={text} onChange={(e) => setText(e.target.value)}
+        <input aria-label="Describe your food" className="input !border-0 !bg-transparent min-w-0 flex-1" value={text} onChange={(e) => setText(e.target.value)}
           placeholder={rec.recording ? `Listening… ${rec.seconds}s` : META[mode].placeholder} />
         {rec.supported && (
           <button type="button" aria-label={rec.recording ? "Stop recording" : "Start recording"} onClick={rec.toggle} disabled={busy || rec.processing}
@@ -65,7 +69,7 @@ export function CommandBar({ modes, onResult }: { modes: ParseMode[]; onResult: 
             <span className="relative">{rec.processing ? <Loader2 size={18} className="animate-spin" /> : rec.recording ? <Square size={16} fill="currentColor" /> : <Mic size={18} />}</span>
           </button>
         )}
-        <button aria-label="Send" className="btn-primary !h-11 !px-3" disabled={busy || !text.trim()}>{busy ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}</button>
+        <button aria-label="Send" className="btn-primary !h-11 !w-11 !px-0 md:!w-auto md:!px-3" disabled={busy || !text.trim()}>{busy ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}</button>
       </form>
     </div>
   );

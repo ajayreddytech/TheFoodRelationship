@@ -21,6 +21,7 @@ interface Props {
 export function PendingMeals({ canAutoOpen, onReview }: Props) {
   const uid = useStore((st) => st.userId);
   const [items, setItems] = useState<PendingMeal[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
   const announced = useRef<Set<string>>(new Set());
   const running = useRef(false);
 
@@ -30,7 +31,7 @@ export function PendingMeals({ canAutoOpen, onReview }: Props) {
     try {
       let list = await listPending(uid);
       if (list.some((p) => p.status === "waiting") && (typeof navigator === "undefined" || navigator.onLine)) {
-        await processPending();
+        setNotice(await processPending());
         list = await listPending(uid);
       }
       setItems(list);
@@ -68,6 +69,7 @@ export function PendingMeals({ canAutoOpen, onReview }: Props) {
 
   return (
     <div className="space-y-2">
+      {notice && <p className="rounded-xl bg-bad/10 px-3 py-2 text-xs text-bad">Automatic retry isn&apos;t working on the server: {notice}</p>}
       {items.map((p) => {
         const tone = p.status === "ready" ? "border-good/50 bg-good/10" : p.status === "failed" ? "border-bad/50 bg-bad/10" : "border-mid/50 bg-mid/10";
         const title = p.status === "ready" ? "Ready to confirm" : p.status === "failed" ? "Couldn't read this entry" : "Saved, waiting to reach the AI";

@@ -1,7 +1,7 @@
 "use client";
 
 import { type ComponentType, useState } from "react";
-import { ClipboardCheck, CookingPot, Menu, Settings, X } from "lucide-react";
+import { CookingPot, Menu, Settings, X } from "lucide-react";
 import { useStore, View } from "@/lib/store";
 import { DigitalScale } from "./icons";
 
@@ -9,7 +9,6 @@ const ITEMS: { id: View; label: string; Icon: ComponentType<{ size?: string | nu
   { id: "settings", label: "Settings", Icon: Settings },
   { id: "weight", label: "Weight Tracking", Icon: DigitalScale },
   { id: "recipes", label: "Recipes & Meal Prep", Icon: CookingPot },
-  { id: "routine", label: "Routine", Icon: ClipboardCheck },
 ];
 
 /** Top-right menu. A menu button opens the shortcuts, which stack downward, one under another. */

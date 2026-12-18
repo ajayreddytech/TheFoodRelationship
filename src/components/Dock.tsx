@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentType } from "react";
-import { BookOpen, Calendar, ClipboardList, Compass, LineChart, Microscope, UtensilsCrossed } from "lucide-react";
+import { Atom, BookOpen, ClipboardList, Compass, LineChart, UtensilsCrossed } from "lucide-react";
 import { useStore, View } from "@/lib/store";
 import { GoalBoardIcon } from "./GoalBoardIcon";
 
@@ -9,9 +9,8 @@ import { GoalBoardIcon } from "./GoalBoardIcon";
 const ITEMS: { id: View; label: string; Icon: ComponentType<{ size?: number | string }>; mobileHidden?: boolean }[] = [
   { id: "log", label: "Log", Icon: ClipboardList },
   { id: "plan", label: "Meal Plan", Icon: UtensilsCrossed },
-  { id: "calendar", label: "Calendar / History", Icon: Calendar, mobileHidden: true },
   { id: "insights", label: "Insights & Graphs", Icon: LineChart },
-  { id: "nutrients", label: "Nutrient Breakdown", Icon: Microscope },
+  { id: "nutrients", label: "Nutrient Breakdown", Icon: Atom },
   { id: "goal", label: "Goal", Icon: GoalBoardIcon },
   { id: "why", label: "My Why", Icon: Compass },
   { id: "guide", label: "Guide", Icon: BookOpen },

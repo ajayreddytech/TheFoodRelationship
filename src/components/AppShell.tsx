@@ -19,6 +19,10 @@ import { PlanView } from "./PlanView";
 import { RoutineView } from "./RoutineView";
 import { GoalView } from "./GoalView";
 import { WhyView } from "./WhyView";
+import { GoodBadDock } from "./goodbad/GoodBadDock";
+import { GoodBadToday } from "./goodbad/GoodBadToday";
+import { GoodBadCalendar } from "./goodbad/GoodBadCalendar";
+import { GoodBadInsights } from "./goodbad/GoodBadInsights";
 import { useContent } from "@/lib/contentStore";
 
 export function AppShell() {
@@ -80,14 +84,15 @@ export function AppShell() {
 
   if (!mounted) return <div className="min-h-screen" />;
 
-  const View = { log: LogView, calendar: CalendarView, insights: InsightsView, nutrients: NutrientsView, weight: WeightView, plan: PlanView, recipes: RecipesView, guide: GuideView, settings: SettingsView, routine: RoutineView, goal: GoalView, why: WhyView }[view];
+  const View = { log: LogView, calendar: CalendarView, insights: InsightsView, nutrients: NutrientsView, weight: WeightView, plan: PlanView, recipes: RecipesView, guide: GuideView, settings: SettingsView, routine: RoutineView, goal: GoalView, why: WhyView, gbLog: GoodBadToday, gbCalendar: GoodBadCalendar, gbInsights: GoodBadInsights }[view];
 
   return (
     <div className="min-h-screen">
       <Backdrop />
       <Dock />
+      <GoodBadDock />
       <HeaderNav />
-      <main className={`mx-auto max-w-5xl px-4 pb-28 sm:px-6 md:pb-10 md:pl-24 ${view === "log" ? "pt-4" : "pt-4 sm:pt-16"}`}>
+      <main className={`mx-auto max-w-5xl px-4 ${view.startsWith("gb") ? "pb-40" : "pb-28"} sm:px-6 md:pb-10 ${view.startsWith("gb") ? "md:pl-40" : "md:pl-24"} ${view === "log" ? "pt-4" : "pt-4 sm:pt-16"}`}>
         {syncError && (
           <div role="alert" className="mb-4 rounded-xl border border-bad/40 bg-bad/10 px-4 py-2 text-sm">
             Cloud sync issue: {syncError}. Your data is safe locally.
