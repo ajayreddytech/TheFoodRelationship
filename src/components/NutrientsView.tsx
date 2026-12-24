@@ -59,7 +59,7 @@ export function NutrientsView() {
   const aggs = useMemo(() => aggregateNutrients(logs, w.from, to, profile), [logs, w.from, to, profile]);
   const periodItems = useMemo(() => datesBetween(w.from, to).flatMap((d) => (logs[d]?.meals ?? []).flatMap((m) => m.items)), [logs, w.from, to]);
   const insights = useMemo(() => dietaryInsights(aggs), [aggs]);
-  const advice = useMemo(() => periodAdvice(aggs), [aggs]);
+  const advice = useMemo(() => periodAdvice(aggs, periodItems), [aggs, periodItems]);
   const days = aggs[0]?.days ?? 0;
   const age = calcAge(profile.dob);
 

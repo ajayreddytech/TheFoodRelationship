@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Trash2, TrendingDown, TrendingUp, Minus, Scale } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { energyTrend, kgToLb, lbToKg, round, weightPace } from "@/lib/calc";
+import { computeGoal } from "@/lib/goal";
 import { todayISO } from "@/lib/dates";
 import { Gran, buildSeries, windowFor } from "@/lib/period";
 import { toTitleCase } from "@/lib/text";
@@ -26,6 +27,11 @@ export function WeightView() {
 
   const sorted = useMemo(() => [...weights].sort((a, b) => a.date.localeCompare(b.date)), [weights]);
   const logs = useStore((s) => s.logs);
+  const goalSince = useStore((s) => s.goalSince);
+  const goalSetOn = useStore((s) => s.goalSetOn);
+  const goalStartKg = useStore((s) => s.goalStartKg);
+  // Same goal rules as the Goal page, so this estimate agrees with it once the target is reached.
+  const goalReached = useMemo(() => computeGoal(logs, weights, profile, { since: goalSince, setOn: goalSetOn, startKg: goalStartKg }, todayISO())?.reached ?? false, [logs, weights, profile, goalSince, goalSetOn, goalStartKg]);
   const pace = weightPace(sorted);
   const trend = useMemo(() => energyTrend(logs, profile, todayISO()), [logs, profile]);
   const kgw = trend.kgPerWeek;
@@ -39,7 +45,9 @@ export function WeightView() {
   const valid = val !== "" && num > 0 && num < 1000;
 
   let eta: string | null = null;
-  if (latest && tgt != null && pace.kgPerWeek) {
+  if (latest && tgt != null && goalReached) {
+    eta = "You've reached your target.";
+  } else if (latest && tgt != null && pace.kgPerWeek) {
     const remaining = profile.targetWeightKg! - latest.weightKg;
     const weeks = remaining / pace.kgPerWeek;
     if (weeks > 0 && weeks < 520) eta = `At this pace you'd reach your target in about ${Math.ceil(weeks)} week(s).`;

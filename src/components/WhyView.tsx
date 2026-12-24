@@ -27,7 +27,7 @@ const DOOM_ACCENT = "#ff3b4e";
 const TRIG_ACCENT = "#FF7A1A";
 
 const blank = (): TriggerPair => ({ trigger: "", action: "" });
-const trimPair = (x: TriggerPair): TriggerPair => ({ trigger: x.trigger.trim(), action: x.action.trim() });
+const trimPair = (x: TriggerPair): TriggerPair => ({ ...x, trigger: x.trigger.trim(), action: x.action.trim() });
 const keepPair = (x: TriggerPair) => Boolean(x.trigger || x.action);
 const trimList = (xs: string[]) => xs.map((t) => t.trim()).filter(Boolean);
 

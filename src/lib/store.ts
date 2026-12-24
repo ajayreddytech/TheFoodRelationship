@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { CookedBatch, DailyLog, MealBucket, MealEntry, FoodItem, Palette, Profile, RoutineItem, Theme, UsersProfileRow, WeightLog } from "./types";
+import type { CookedBatch, DailyLog, GoalMeta, MealBucket, MealEntry, FoodItem, Palette, Profile, RoutineItem, Theme, UsersProfileRow, WeightLog } from "./types";
 import { emptyLog, scaleItem, sumItems, todayISO, uid } from "./dates";
 import {
   RemoteData, deleteRemoteBatch, deleteRemoteDraft, deleteRemoteLog, deleteRemoteWeight, pullBatches, pullDrafts, pullProfile, pullRoutine, pullWeights, pushBatch, pushDraft, pushLog, pushProfile, pushRoutine, pushWeight, syncMessage,
@@ -38,6 +38,10 @@ interface State {
   routineChecks: Record<string, string>;
   /** ISO date the current target weight was set. The goal's energy progress counts from here (kept on this device). */
   goalSince: string | null;
+  /** Body weight (kg) when the current target was set. Decides whether the goal is losing or gaining, so it stays fixed (kept on this device). */
+  goalStartKg: number | null;
+  /** ISO date the target was set. Weigh-ins from this day on can reach the goal (kept on this device and synced). */
+  goalSetOn: string | null;
   /** Show the "No Nibbles" tracking throughout the app (off by default; kept on this device). */
   showNibbles: boolean;
   /** Show the GYR tracking throughout the app (on by default; kept on this device). */
@@ -176,11 +180,17 @@ function queueRoutinePush(set: (p: Partial<State>) => void, get: () => State) {
 
 const latestWeight = (w: WeightLog[]) => [...w].sort((a, b) => b.date.localeCompare(a.date))[0];
 
-const prefsOf = (s: { theme: Theme; palette: Palette }) => ({ theme: s.theme, palette: s.palette });
+const prefsOf = (s: { theme: Theme; palette: Palette; goalSince: string | null; goalSetOn: string | null; goalStartKg: number | null }) => ({
+  theme: s.theme, palette: s.palette,
+  goal: { since: s.goalSince, setOn: s.goalSetOn, startKg: s.goalStartKg } satisfies GoalMeta,
+});
+
+/** Goal details from a remote profile row, applied to local state when the row carries them. */
+const goalPatch = (g: GoalMeta | null | undefined) => (g ? { goalSince: g.since, goalSetOn: g.setOn, goalStartKg: g.startKg } : {});
 
 /** Overlay a remote profile row (settings, goals, theme) on the local state. */
 function applyProfileRow(s: { profile: Profile; theme: Theme; palette: Palette }, p: UsersProfileRow | null) {
-  if (!p) return { profile: s.profile, theme: s.theme, palette: s.palette };
+  if (!p) return { profile: s.profile, theme: s.theme, palette: s.palette, goal: null as GoalMeta | null };
   const o = s.profile;
   const profile: Profile = {
     dob: p.dob, gender: p.gender ?? o.gender, heightCm: p.height_cm ?? o.heightCm,
@@ -190,7 +200,7 @@ function applyProfileRow(s: { profile: Profile; theme: Theme; palette: Palette }
     hydrationGoalL: p.hydration_goal_l ?? o.hydrationGoalL,
     fastingGoalH: p.fasting_goal_h ?? o.fastingGoalH, targetWeightKg: p.target_weight_kg,
   };
-  return { profile, theme: (p.prefs?.theme as Theme) ?? s.theme, palette: (p.prefs?.palette as Palette) ?? s.palette };
+  return { profile, theme: (p.prefs?.theme as Theme) ?? s.theme, palette: (p.prefs?.palette as Palette) ?? s.palette, goal: p.prefs?.goal ?? null };
 }
 
 export const useStore = create<State>()(
@@ -207,6 +217,8 @@ export const useStore = create<State>()(
       routine: [],
       routineChecks: {},
       goalSince: null,
+      goalStartKg: null,
+      goalSetOn: null,
       showNibbles: false,
       showGyr: true,
       syncedBatchIds: [],
@@ -228,7 +240,9 @@ export const useStore = create<State>()(
       setProfile: (patch) => {
         const profile = { ...get().profile, ...patch };
         const targetChanged = "targetWeightKg" in patch && patch.targetWeightKg !== get().profile.targetWeightKg;
-        set({ profile, ...(targetChanged ? { goalSince: profile.targetWeightKg != null ? todayISO() : null } : {}) });
+        // Setting a target records the weight you start from (already updated by addWeight in the goal form).
+        const hasTarget = profile.targetWeightKg != null;
+        set({ profile, ...(targetChanged ? { goalSince: hasTarget ? todayISO() : null, goalSetOn: hasTarget ? todayISO() : null, goalStartKg: hasTarget ? profile.weightKg : null } : {}) });
         const u = get().userId;
         if (u) sync(set, () => pushProfile(u, profile, prefsOf(get())));
       },
@@ -450,8 +464,10 @@ export const useStore = create<State>()(
           // Routine from another device; skipped while this device still has edits to upload.
           if (rr && !routinePending && JSON.stringify(rr) !== JSON.stringify(get().routine)) set({ routine: rr });
           if (rp) {
-            const a = applyProfileRow(get(), rp);
-            if (JSON.stringify([a.profile, a.theme, a.palette]) !== JSON.stringify([get().profile, get().theme, get().palette])) set(a);
+            const { goal: rg, ...a } = applyProfileRow(get(), rp);
+            const g = get();
+            const sameGoal = !rg || (rg.since === g.goalSince && rg.setOn === g.goalSetOn && rg.startKg === g.goalStartKg);
+            if (!sameGoal || JSON.stringify([a.profile, a.theme, a.palette]) !== JSON.stringify([g.profile, g.theme, g.palette])) set({ ...a, ...goalPatch(rg) });
           }
           const s = get();
           const m = mergeBatches(s.batches, rb, s.syncedBatchIds, s.deletedBatchIds);
@@ -488,10 +504,10 @@ export const useStore = create<State>()(
         const weights = [...r.weights, ...s.weights.filter((w) => !rw.has(w.date) && !sw.has(w.date))];
         const mb = mergeBatches(s.batches, r.batches, s.syncedBatchIds, s.deletedBatchIds);
         const batches = mb.batches;
-        const { profile, theme, palette } = applyProfileRow(s, r.profile);
+        const { profile, theme, palette, goal } = applyProfileRow(s, r.profile);
         // Remote routine wins; a routine that was never saved remotely is uploaded from this device.
         const routine = r.routine && !routinePending ? r.routine : s.routine;
-        set({ logs, weights, profile, theme, palette, batches, routine, syncedBatchIds: mb.synced, syncedWeights: [...rw] });
+        set({ logs, weights, profile, theme, palette, ...goalPatch(goal), batches, routine, syncedBatchIds: mb.synced, syncedWeights: [...rw] });
         const u = s.userId;
         if (!u) return;
         sync(set, async () => {
@@ -508,7 +524,7 @@ export const useStore = create<State>()(
       name: "thefoodrelationship-v1",
       partialize: (s) => ({
         theme: s.theme, palette: s.palette, profile: s.profile, logs: s.logs, weights: s.weights, batches: s.batches,
-        routine: s.routine, routineChecks: s.routineChecks, goalSince: s.goalSince, showNibbles: s.showNibbles, showGyr: s.showGyr,
+        routine: s.routine, routineChecks: s.routineChecks, goalSince: s.goalSince, goalStartKg: s.goalStartKg, goalSetOn: s.goalSetOn, showNibbles: s.showNibbles, showGyr: s.showGyr,
         syncedBatchIds: s.syncedBatchIds, syncedDrafts: s.syncedDrafts, syncedWeights: s.syncedWeights, deletedBatchIds: s.deletedBatchIds,
       }),
       // Logs saved by older versions lack newer fields.

@@ -1,6 +1,11 @@
 /** My Why: the purpose, triggers and actions, and doomed-life lines, plus any sections you add yourself. */
 
-export interface TriggerPair { trigger: string; action: string }
+export interface TriggerPair {
+  trigger: string;
+  action: string;
+  /** Bad-day dates that created this trigger. Missing on triggers you typed yourself, which no day can remove. */
+  days?: string[];
+}
 
 export interface CustomSection {
   id: string;

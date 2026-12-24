@@ -59,10 +59,17 @@ const kcalToSteps = (kcal: number, weightKg: number) => {
 };
 /** Steps per date on this device, with the KCal that was added to that day's expenditure. */
 const STEPS_KEY = "tfr-steps";
-type StepRecord = Record<string, { steps: number; kcal: number }>;
+type StepRecord = Record<string, { steps: number; kcal: number; weightKg?: number }>;
 const readSteps = (): StepRecord => {
   try { return JSON.parse(localStorage.getItem(STEPS_KEY) || "{}") as StepRecord; } catch { return {}; }
 };
+/**
+ * Steps shown for a day. Steps you typed are kept while the day's KCal and your weight still match them.
+ * Otherwise (KCal entered on another device, saved before steps existed, or weight changed) steps are worked out from the KCal,
+ * so the steps field is never empty when KCal is set.
+ */
+const stepsFor = (rec: StepRecord[string] | undefined, kcal: number, weightKg: number) =>
+  rec && rec.kcal === kcal && rec.weightKg === weightKg ? rec.steps : kcal > 0 ? kcalToSteps(kcal, weightKg) : 0;
 
 /** `laptopRow`: on laptop widths (lg and up) the icon, label and controls stay on one line instead of wrapping. */
 function InputRow({ kind, label, children, tone, laptopRow }: { kind: MetricKind; label: string; children: React.ReactNode; tone?: string; laptopRow?: boolean }) {
@@ -140,7 +147,7 @@ export function LogView() {
   /** Sets the day's KCal (from the 240/480 buttons or the KCal field) and keeps the steps field in sync with the equivalent step count. */
   const setExpenditureKcal = (kcal: number) => {
     s.patchLog(date, { expenditure: kcal });
-    const next = { ...stepsRec, [date]: { steps: kcalToSteps(kcal, profile.weightKg), kcal } };
+    const next = { ...stepsRec, [date]: { steps: kcalToSteps(kcal, profile.weightKg), kcal, weightKg: profile.weightKg } };
     setStepsRec(next);
     try { localStorage.setItem(STEPS_KEY, JSON.stringify(next)); } catch { /* storage full or blocked */ }
   };
@@ -306,13 +313,13 @@ export function LogView() {
                   <span className="text-sm text-subtle">KCal</span>
                 </div>
                 <div className="col-start-2 row-start-1 flex min-w-0 items-center gap-2">
-                  <input aria-label="Steps" type="number" min={0} className="input min-w-0 flex-1 text-right" value={stepsRec[date]?.steps || ""} placeholder="0"
+                  <input aria-label="Steps" type="number" min={0} className="input min-w-0 flex-1 text-right" value={stepsFor(stepsRec[date], log.expenditure || 0, profile.weightKg) || ""} placeholder="0"
                     onChange={(e) => {
                       // The KCal field shows exactly the step-KCal for the steps entered: it replaces whatever was there, never adds to it.
                       const steps = Math.max(0, Number(e.target.value) || 0);
                       const kcal = stepKcal(steps, profile.weightKg);
                       s.patchLog(date, { expenditure: kcal });
-                      const next = { ...stepsRec, [date]: { steps, kcal } };
+                      const next = { ...stepsRec, [date]: { steps, kcal, weightKg: profile.weightKg } };
                       setStepsRec(next);
                       try { localStorage.setItem(STEPS_KEY, JSON.stringify(next)); } catch { /* storage full or blocked */ }
                     }} />

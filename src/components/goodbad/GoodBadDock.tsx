@@ -8,8 +8,8 @@ import "./goodbad.css";
 /** The good / bad sections, plus My Why as the last item. Shown beside the main bar: on the right of it on laptops, above it on phones. */
 const ITEMS: { id: View; label: string; Icon: ComponentType<{ size?: number | string }> }[] = [
   { id: "gbLog", label: "Change Day Log", Icon: CircleCheck },
-  { id: "gbCalendar", label: "Good / Bad Calendar", Icon: CalendarDays },
-  { id: "gbInsights", label: "Good / Bad Insights", Icon: Gauge },
+  { id: "gbCalendar", label: "Change Day Calendar", Icon: CalendarDays },
+  { id: "gbInsights", label: "Change Day Insights", Icon: Gauge },
 ];
 
 export function GoodBadDock() {

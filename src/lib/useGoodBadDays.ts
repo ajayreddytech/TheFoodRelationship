@@ -28,13 +28,24 @@ function sampleDays(): DayMap {
   return m;
 }
 
-/** Adds a bad day's root cause to My Why as a new trigger, with its action left blank for you to fill in. Skips duplicates. */
-function addTriggerFromReason(reason: string) {
-  const t = reason.trim();
-  if (!t) return;
-  const r = useContent.getState().reflection;
-  if (r.triggers.some((x) => x.trigger.trim().toLowerCase() === t.toLowerCase())) return;
-  useContent.getState().saveReflection({ ...r, triggers: [...r.triggers, { trigger: t, action: "" }] });
+/**
+ * Keeps My Why's triggers in step with the days. A bad day's root cause becomes a trigger (action left blank for you).
+ * Clearing a day, or changing it to good or to a new cause, removes what that day created:
+ * a trigger goes only when no other bad day still uses it. Triggers you typed yourself are never removed.
+ */
+function syncTriggersForDay(date: string, reason: string | null) {
+  const cur = useContent.getState().reflection;
+  let triggers = cur.triggers
+    .map((x) => (x.days?.includes(date) ? { ...x, days: x.days.filter((d) => d !== date) } : x))
+    .filter((x) => !(x.days && x.days.length === 0));
+  const t = reason?.trim() ?? "";
+  if (t) {
+    const hit = triggers.findIndex((x) => x.trigger.trim().toLowerCase() === t.toLowerCase());
+    if (hit === -1) triggers = [...triggers, { trigger: t, action: "", days: [date] }];
+    // A trigger you typed yourself (no days list) stays as it is and is not claimed by the day.
+    else if (triggers[hit].days) triggers = triggers.map((x, i) => (i === hit ? { ...x, days: [...(x.days ?? []), date] } : x));
+  }
+  if (JSON.stringify(triggers) !== JSON.stringify(cur.triggers)) useContent.getState().saveReflection({ ...cur, triggers });
 }
 
 /** The signed-in user's good / bad days, kept in step with the cloud. */
@@ -54,14 +65,15 @@ export function useGoodBadDays() {
 
   const save = useCallback(async (day: GBDay) => {
     setDays((prev) => new Map(prev).set(day.date, day));
+    syncTriggersForDay(day.date, day.result === "bad" ? day.rootCause : null);
     if (!uid) return; // preview: only the screen changes
-    if (day.result === "bad") addTriggerFromReason(day.rootCause);
     try { await saveGoodBadDay(uid, day); setError(null); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not save."); }
   }, [uid]);
 
   const remove = useCallback(async (date: string) => {
     setDays((prev) => { const m = new Map(prev); m.delete(date); return m; });
+    syncTriggersForDay(date, null);
     if (!uid) return; // preview: only the screen changes
     try { await deleteGoodBadDay(uid, date); setError(null); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not delete."); }

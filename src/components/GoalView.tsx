@@ -479,6 +479,8 @@ export function GoalView() {
   const logs = useStore((s) => s.logs);
   const profile = useStore((s) => s.profile);
   const goalSince = useStore((s) => s.goalSince);
+  const goalStartKg = useStore((s) => s.goalStartKg);
+  const goalSetOn = useStore((s) => s.goalSetOn);
   const setProfile = useStore((s) => s.setProfile);
   const imperial = profile.unitSystem === "imperial";
   const unit = imperial ? "lbs" : "kg";
@@ -494,7 +496,7 @@ export function GoalView() {
     return () => window.clearInterval(id);
   }, []);
 
-  const snap = useMemo(() => computeGoal(logs, weights, profile, goalSince, today), [logs, weights, profile, goalSince, today]);
+  const snap = useMemo(() => computeGoal(logs, weights, profile, { since: goalSince, setOn: goalSetOn, startKg: goalStartKg }, today), [logs, weights, profile, goalSince, goalSetOn, goalStartKg, today]);
 
   function resetGoal() {
     if (window.confirm("Reset the goal? The target and energy progress start over from zero.")) setProfile({ targetWeightKg: null });

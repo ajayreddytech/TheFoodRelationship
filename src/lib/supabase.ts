@@ -1,6 +1,6 @@
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import type {
-  CookedBatch, CookedBatchRow, DailyLog, DailyLogRow, MealEntry, MealEntryRow, Profile, RoutineItem, UsersProfileRow, WeightLog, WeightLogRow,
+  CookedBatch, CookedBatchRow, DailyLog, DailyLogRow, GoalMeta, MealEntry, MealEntryRow, Profile, RoutineItem, UsersProfileRow, WeightLog, WeightLogRow,
 } from "./types";
 import { dayFastingHours, dayIntake } from "./calc";
 import { logNutrients } from "./dates";
@@ -33,7 +33,7 @@ export async function signOut() {
   await supabase?.auth.signOut();
 }
 
-export async function pushProfile(uid: string, p: Profile, prefs: { theme: string; palette: string }) {
+export async function pushProfile(uid: string, p: Profile, prefs: { theme: string; palette: string; goal?: GoalMeta | null }) {
   if (!supabase) return;
   const row: UsersProfileRow = {
     user_id: uid, dob: p.dob, gender: p.gender, height_cm: p.heightCm, weight_kg: p.weightKg,

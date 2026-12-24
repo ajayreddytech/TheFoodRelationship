@@ -1,5 +1,5 @@
-import { DEFAULT_CALORIE_TARGET, KCAL_PER_KG, calcTDEE, dayIntake } from "./calc";
-import type { DailyLog, Profile, WeightLog } from "./types";
+import { DEFAULT_CALORIE_TARGET, KCAL_PER_KG, calcTDEE, dayIntake, kgToLb, round } from "./calc";
+import type { DailyLog, GoalMeta, Profile, WeightLog } from "./types";
 import { addDays } from "./dates";
 
 export interface GoalDay {
@@ -47,7 +47,7 @@ export function computeGoal(
   logs: Record<string, DailyLog>,
   weights: WeightLog[],
   profile: Profile,
-  goalSince: string | null,
+  goal: GoalMeta,
   today: string,
 ): GoalSnapshot | null {
   if (profile.targetWeightKg == null) return null;
@@ -55,12 +55,25 @@ export function computeGoal(
   const latest = sorted[sorted.length - 1];
   const current = latest?.weightKg ?? profile.weightKg;
   const target = profile.targetWeightKg;
-  const since = goalSince ?? today;
+  const since = goal.since ?? today;
+  // Weigh-ins from the day the target was set can reach the goal. Older goals fall back to the start day.
+  const anchor = goal.setOn ?? since;
   const lastWeighIn = latest?.date ?? "";
   const tdee = Math.round(calcTDEE(profile) ?? DEFAULT_CALORIE_TARGET);
 
-  const gapKcal = (target - current) * KCAL_PER_KG;
-  const mode = Math.abs(gapKcal) < 1 ? "hold" : gapKcal < 0 ? "lose" : "gain";
+  // Losing or gaining is fixed by where the goal started, so passing the target does not flip the goal.
+  // Goals saved before the start weight was stored use the first weigh-in from the anchor day.
+  const startKg = goal.startKg ?? sorted.find((w) => w.date >= anchor)?.weightKg ?? current;
+  const startGapKcal = (target - startKg) * KCAL_PER_KG;
+  const mode = Math.abs(startGapKcal) < 1 ? "hold" : startGapKcal < 0 ? "lose" : "gain";
+  // Compare at the precision the app shows (1 decimal in the goal's unit), so a reading that shows as the target counts.
+  const shown = (kg: number) => round(profile.unitSystem === "imperial" ? kgToLb(kg) : kg, 1);
+  const targetShown = shown(target);
+  const meets = (kg: number) => (mode === "lose" ? shown(kg) <= targetShown : shown(kg) >= targetShown);
+  // Reached stays reached: any weigh-in since the target was set that met it counts, even if you have gone back above.
+  const weighReached = mode === "hold" || sorted.some((w) => w.date >= anchor && meets(w.weightKg));
+  // Nothing is left to go once reached.
+  const gapKcal = weighReached ? 0 : (target - current) * KCAL_PER_KG;
   const baseKcal = Math.abs(gapKcal);
 
   // Counting restarts at the anchor. After a weigh-in it begins the day before it, so that day is included.
@@ -94,8 +107,6 @@ export function computeGoal(
   }
 
   const remainingKcal = baseKcal - progress;
-  // Reached means the weigh-in has hit the goal weight, as you described it.
-  const weighReached = mode === "lose" ? current <= target : mode === "gain" ? current >= target : true;
   return {
     target,
     current,

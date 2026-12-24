@@ -122,8 +122,18 @@ export interface RoutineItem {
   text: string;
 }
 
+/** Goal details saved with the profile so every device sees the same goal direction and reached rules. */
+export interface GoalMeta {
+  /** Day the energy count starts. */
+  since: string | null;
+  /** Day the target was set. Weigh-ins from this day on can reach the goal. */
+  setOn: string | null;
+  /** Body weight (kg) when the target was set. */
+  startKg: number | null;
+}
+
 export interface UsersProfileRow {
-  prefs?: { theme?: string; palette?: string } | null;
+  prefs?: { theme?: string; palette?: string; goal?: GoalMeta | null } | null;
   user_id: string;
   dob: string | null;
   gender: Gender | null;

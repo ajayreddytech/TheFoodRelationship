@@ -1,7 +1,7 @@
-import type { DailyLog, Profile } from "./types";
+import type { DailyLog, FoodItem, Profile } from "./types";
 import { calcTDEE, DEFAULT_CALORIE_TARGET, dayFastingHours, dayIntake, fastingStats, KCAL_PER_KG } from "./calc";
 import { datesBetween, logNutrients } from "./dates";
-import { NUTRIENTS, rdaFor } from "./nutrients";
+import { NUTRIENTS, rdaFor, topSources } from "./nutrients";
 
 /** Daily calorie goal = maintenance calories (TDEE). */
 export const calorieTarget = (p: Profile) => Math.round(calcTDEE(p) ?? DEFAULT_CALORIE_TARGET);
@@ -201,8 +201,42 @@ export interface PeriodAdvice {
   exclude: { label: string; why: string }[];
 }
 
-/** Short, data-based suggestions for the period: foods to include (low nutrients) and to cut back on (limits over). */
-export function periodAdvice(aggs: NutrientAgg[]): PeriodAdvice {
+/** Foods that are good sources of each nutrient. Foods already eaten in the period are skipped. */
+const FOOD_IDEAS: Record<string, string[]> = {
+  fiber_g: ["lentils", "chickpeas", "oats", "berries", "broccoli", "pears", "chia seeds"],
+  protein_g: ["eggs", "paneer", "Greek yogurt", "lentils", "fish", "tofu", "chicken breast"],
+  carbs_g: ["brown rice", "oats", "whole wheat roti", "sweet potato", "quinoa"],
+  omega3_g: ["flaxseed", "chia seeds", "walnuts", "salmon", "sardines"],
+  mono_fat_g: ["olive oil", "avocado", "almonds", "peanuts"],
+  poly_fat_g: ["walnuts", "sunflower seeds", "pumpkin seeds", "fatty fish"],
+  vitamin_a_mcg: ["carrots", "sweet potato", "spinach", "mango"],
+  vitamin_c_mg: ["oranges", "bell peppers", "guava", "kiwi", "strawberries"],
+  vitamin_d_mcg: ["fortified milk", "egg yolks", "salmon", "mushrooms"],
+  vitamin_e_mg: ["almonds", "sunflower seeds", "avocado", "wheat germ"],
+  vitamin_k_mcg: ["spinach", "kale", "broccoli", "methi"],
+  vitamin_b1_mg: ["whole grains", "lentils", "sunflower seeds"],
+  vitamin_b2_mg: ["milk", "eggs", "almonds", "yogurt"],
+  vitamin_b3_mg: ["peanuts", "mushrooms", "chicken", "tuna"],
+  vitamin_b6_mg: ["chickpeas", "bananas", "potatoes", "salmon"],
+  vitamin_b9_mcg: ["spinach", "lentils", "beans", "asparagus"],
+  vitamin_b12_mcg: ["eggs", "milk", "yogurt", "fish"],
+  choline_mg: ["eggs", "soybeans", "broccoli"],
+  calcium_mg: ["milk", "tofu", "ragi", "sesame seeds", "kale"],
+  iron_mg: ["lentils", "spinach", "pumpkin seeds", "dates"],
+  magnesium_mg: ["almonds", "pumpkin seeds", "black beans", "dark chocolate"],
+  potassium_mg: ["bananas", "potatoes", "beans", "coconut water"],
+  zinc_mg: ["pumpkin seeds", "chickpeas", "cashews", "lean meat"],
+  selenium_mcg: ["Brazil nuts", "eggs", "tuna", "sunflower seeds"],
+  iodine_mcg: ["iodised salt", "yogurt", "seaweed", "fish"],
+};
+
+/** Period-specific advice. Low nutrients get foods you did not eat in this period; limits over target name your biggest source. */
+export function periodAdvice(aggs: NutrientAgg[], items: FoodItem[]): PeriodAdvice {
+  const eaten = items.map((i) => i.name.toLowerCase());
+  const hasEaten = (food: string) => {
+    const word = food.toLowerCase().split(" ")[0];
+    return eaten.some((n) => n.includes(word));
+  };
   const scored = aggs
     .filter((a) => a.days && a.rda)
     .map((a) => {
@@ -211,15 +245,32 @@ export function periodAdvice(aggs: NutrientAgg[]): PeriodAdvice {
       return { def, ratio, pct: Math.round(ratio * 100), tone: nutrientStatus(def.limit, ratio) };
     })
     .filter((x) => x.tone !== "good");
+
+  // "Needs work" first, then "Can improve"; within each, the furthest below target comes first.
+  const rank = (x: { tone: string }) => (x.tone === "bad" ? 0 : 1);
   const include = scored
-    .filter((x) => !x.def.limit && x.def.tip)
-    .sort((a, b) => a.ratio - b.ratio)
-    .slice(0, 2)
-    .map((x) => ({ label: x.def.label, why: `${x.pct}% of need · try ${x.def.tip}` }));
+    .filter((x) => !x.def.limit)
+    .sort((a, b) => rank(a) - rank(b) || a.ratio - b.ratio)
+    .slice(0, 6)
+    .map((x) => {
+      const picks = (FOOD_IDEAS[x.def.key] ?? []).filter((f) => !hasEaten(f)).slice(0, 2);
+      return {
+        label: picks.length ? `Add ${picks.join(" or ")}` : `More ${x.def.label.toLowerCase()}`,
+        why: `${x.def.label} is at ${x.pct}% of your daily need`,
+      };
+    });
+
+  // Limits over target ("Needs work") first, then the ones close to it ("Can improve"); keep these low.
   const exclude = scored
-    .filter((x) => x.def.limit && x.def.group !== "Macros")
-    .sort((a, b) => b.ratio - a.ratio)
-    .slice(0, 2)
-    .map((x) => ({ label: x.def.label, why: `${x.pct}% of limit` }));
+    .filter((x) => x.def.limit)
+    .sort((a, b) => rank(a) - rank(b) || b.ratio - a.ratio)
+    .slice(0, 6)
+    .map((x) => {
+      const top = topSources(items, x.def.key, 1).sources[0];
+      return top
+        ? { label: `Cut back on ${top.name.toLowerCase()}`, why: `your biggest ${x.def.label.toLowerCase()} source (${Math.round(top.share * 100)}% of it)` }
+        : { label: `Cut back on ${x.def.label.toLowerCase()}`, why: `${x.pct}% of your limit` };
+    });
+
   return { include, exclude };
 }

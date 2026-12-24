@@ -19,7 +19,7 @@ const kpi = (n: string | number, label: string, cls = "") => (
 export function GoodBadInsights() {
   const { signedIn, days, error } = useGoodBadDays();
   if (!signedIn) return <SignInNote />;
-  return <div className="gb"><PageHeader title="Good & Bad Insights" subtitle="What your good and bad days are telling you" />{error && <p className="gb-sub" role="alert">{error}</p>}{days.size ? <Insights days={days} /> : (
+  return <div className="gb"><PageHeader title="Change Day Insights" subtitle="What your good and bad days are telling you" />{error && <p className="gb-sub" role="alert">{error}</p>}{days.size ? <Insights days={days} /> : (
     <section className="gb-card"><h3>No data yet</h3><p className="gb-sub">Insights appear here after your first logged day.</p></section>
   )}</div>;
 }

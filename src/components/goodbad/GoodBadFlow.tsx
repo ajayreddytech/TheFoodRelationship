@@ -51,6 +51,7 @@ export function GoodBadFlow({ date, days, onSave, onClose }: Props) {
             <div className="gb-modal-actions">
               <button type="button" className="gb-btn ghost" onClick={onClose}>Cancel</button>
               <span className="spacer" />
+              <button type="button" className="gb-btn ghost" onClick={() => { setTime(""); setStep("why"); }}>Not sure</button>
               <button type="submit" className="gb-btn bad">Next</button>
             </div>
           </form>

@@ -26,7 +26,7 @@ export function GoodBadCalendar() {
 
   return (
     <div className="gb">
-      <PageHeader title="Good & Bad Calendar" subtitle="See your good and bad days month by month" />
+      <PageHeader title="Change Day Calendar" subtitle="See your good and bad days month by month" />
       {error && <p className="gb-sub" role="alert">{error}</p>}
       <div className="gb-grid gb-cal-layout">
         <section className="gb-card">

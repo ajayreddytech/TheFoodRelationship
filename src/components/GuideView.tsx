@@ -15,12 +15,31 @@ export function GuideView() {
   const [open, setOpen] = useState<number | null>(null);
   const [manage, setManage] = useState(false);
   const [edit, setEdit] = useState<{ i: number | null; q: string; a: string } | null>(null);
+  /** Text being typed in the FAQ boxes in edit mode, by question index. Saved when the box loses focus. */
+  const [faqDraft, setFaqDraft] = useState<Record<number, { q?: string; a?: string }>>({});
   const section = guide.find((s) => s.id === tab);
 
   const saveFaq = () => {
     if (!edit || !edit.q.trim() || !edit.a.trim()) return;
-    if (edit.i == null) addFaq(edit.q, edit.a); else editFaq(edit.i, edit.q, edit.a);
+    addFaq(edit.q, edit.a);
     setEdit(null);
+  };
+
+  /** Saves one FAQ's typed question and answer; an empty box keeps the old text. */
+  const commitFaq = (i: number) => {
+    const d = faqDraft[i];
+    const f = faqs[i];
+    if (d && f) {
+      const q = (d.q ?? f.q).trim();
+      const a = (d.a ?? f.a).trim();
+      if (q && a && (q !== f.q || a !== f.a)) editFaq(i, q, a);
+    }
+    setFaqDraft((prev) => { const n = { ...prev }; delete n[i]; return n; });
+  };
+  const removeFaqItem = (i: number) => {
+    if (!confirm("Delete this question?")) return;
+    setFaqDraft({});
+    removeFaq(i);
   };
 
   return (
@@ -53,16 +72,26 @@ export function GuideView() {
           )}
           <div className="space-y-2">
             {faqs.map((f, i) => (
-              <div key={i} className="rounded-xl border border-line bg-muted/40">
-                <div className="flex items-center gap-2 p-3">
-                  <button className="flex flex-1 items-center justify-between gap-3 text-left text-sm font-semibold" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
-                    {f.q}<ChevronDown size={16} className={`shrink-0 text-subtle transition ${open === i ? "rotate-180" : ""}`} />
-                  </button>
-                  {manage && <button aria-label="Edit question" className="text-subtle hover:text-brand" onClick={() => setEdit({ i, q: f.q, a: f.a })}><Pencil size={14} /></button>}
-                  {manage && <button aria-label="Delete question" className="text-subtle hover:text-bad" onClick={() => confirm("Delete this question?") && removeFaq(i)}><Trash2 size={14} /></button>}
+              manage ? (
+                <div key={i} className="space-y-2 rounded-xl border border-line bg-muted/40 p-3">
+                  <div className="flex items-start gap-2">
+                    <input aria-label={`Question ${i + 1}`} className="input min-w-0 flex-1 !py-1.5 text-sm font-semibold" value={faqDraft[i]?.q ?? f.q}
+                      onChange={(e) => setFaqDraft((d) => ({ ...d, [i]: { ...d[i], q: e.target.value } }))} onBlur={() => commitFaq(i)} />
+                    <button aria-label="Delete question" className="mt-2 shrink-0 text-subtle hover:text-bad" onClick={() => removeFaqItem(i)}><Trash2 size={14} /></button>
+                  </div>
+                  <textarea aria-label={`Answer ${i + 1}`} rows={3} className="input text-sm" value={faqDraft[i]?.a ?? f.a}
+                    onChange={(e) => setFaqDraft((d) => ({ ...d, [i]: { ...d[i], a: e.target.value } }))} onBlur={() => commitFaq(i)} />
                 </div>
-                {open === i && <p className="border-t border-line p-3 text-sm">{f.a}</p>}
-              </div>
+              ) : (
+                <div key={i} className="rounded-xl border border-line bg-muted/40">
+                  <div className="flex items-center gap-2 p-3">
+                    <button className="flex flex-1 items-center justify-between gap-3 text-left text-sm font-semibold" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
+                      {f.q}<ChevronDown size={16} className={`shrink-0 text-subtle transition ${open === i ? "rotate-180" : ""}`} />
+                    </button>
+                  </div>
+                  {open === i && <p className="border-t border-line p-3 text-sm">{f.a}</p>}
+                </div>
+              )
             ))}
           </div>
         </Section>
