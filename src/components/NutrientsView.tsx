@@ -5,7 +5,9 @@ import { AlertOctagon, AlertTriangle, CheckCircle2, ChevronDown, Flame, Lightbul
 import { useStore } from "@/lib/store";
 import { windowFor, Gran } from "@/lib/period";
 import { todayISO, datesBetween } from "@/lib/dates";
-import { aggregateNutrients, dietaryInsights, nutrientStatus, NutrientAgg } from "@/lib/analytics";
+import { aggregateNutrients, dietaryInsights, nutrientStatus, NutrientAgg, periodAdvice } from "@/lib/analytics";
+
+const PERIOD_WORD: Record<Gran, string> = { day: "today", week: "this week", month: "this month", year: "this year" };
 import { calcAge } from "@/lib/calc";
 import { NUTRIENTS, NutrientDef, NutrientGroup, isUnwanted } from "@/lib/nutrients";
 import { motion } from "framer-motion";
@@ -57,6 +59,7 @@ export function NutrientsView() {
   const aggs = useMemo(() => aggregateNutrients(logs, w.from, to, profile), [logs, w.from, to, profile]);
   const periodItems = useMemo(() => datesBetween(w.from, to).flatMap((d) => (logs[d]?.meals ?? []).flatMap((m) => m.items)), [logs, w.from, to]);
   const insights = useMemo(() => dietaryInsights(aggs), [aggs]);
+  const advice = useMemo(() => periodAdvice(aggs), [aggs]);
   const days = aggs[0]?.days ?? 0;
   const age = calcAge(profile.dob);
 
@@ -77,6 +80,32 @@ export function NutrientsView() {
         <div className="rounded-2xl border border-dashed border-line p-10 text-center text-sm text-subtle">No meals logged in this period.</div>
       ) : (
         <>
+          <div className="rounded-2xl border border-line bg-muted/40 p-3 text-sm">
+            <p className="font-semibold">To get closer to your goals {PERIOD_WORD[gran]}</p>
+            {advice.include.length === 0 && advice.exclude.length === 0 ? (
+              <p className="mt-1 text-xs text-subtle">You are on track on every nutrient, so nothing needs to change.</p>
+            ) : (
+              <div className="mt-2 grid gap-3 md:grid-cols-2">
+                {advice.include.length > 0 && (
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-good">Include</p>
+                    <ul className="mt-1 space-y-1 text-xs">
+                      {advice.include.map((i) => <li key={i.label}><b>{i.label}</b> <span className="text-subtle">· {i.why}</span></li>)}
+                    </ul>
+                  </div>
+                )}
+                {advice.exclude.length > 0 && (
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-bad">Cut back</p>
+                    <ul className="mt-1 space-y-1 text-xs">
+                      {advice.exclude.map((e) => <li key={e.label}><b>{e.label}</b> <span className="text-subtle">· {e.why}</span></li>)}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
           <Section title="Dietary insights" subtitle="What stands out in this period" icon={<Lightbulb size={18} />}>
             <div className="grid items-start gap-3 md:grid-cols-3">
               {(["good", "warn", "bad"] as const).map((tone) => {

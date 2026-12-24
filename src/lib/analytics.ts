@@ -196,3 +196,30 @@ export function dietaryInsights(aggs: NutrientAgg[]): DietInsight[] {
   }
   return out;
 }
+export interface PeriodAdvice {
+  include: { label: string; why: string }[];
+  exclude: { label: string; why: string }[];
+}
+
+/** Short, data-based suggestions for the period: foods to include (low nutrients) and to cut back on (limits over). */
+export function periodAdvice(aggs: NutrientAgg[]): PeriodAdvice {
+  const scored = aggs
+    .filter((a) => a.days && a.rda)
+    .map((a) => {
+      const def = NUTRIENTS.find((n) => n.key === a.key)!;
+      const ratio = a.avg / a.rda;
+      return { def, ratio, pct: Math.round(ratio * 100), tone: nutrientStatus(def.limit, ratio) };
+    })
+    .filter((x) => x.tone !== "good");
+  const include = scored
+    .filter((x) => !x.def.limit && x.def.tip)
+    .sort((a, b) => a.ratio - b.ratio)
+    .slice(0, 2)
+    .map((x) => ({ label: x.def.label, why: `${x.pct}% of need · try ${x.def.tip}` }));
+  const exclude = scored
+    .filter((x) => x.def.limit && x.def.group !== "Macros")
+    .sort((a, b) => b.ratio - a.ratio)
+    .slice(0, 2)
+    .map((x) => ({ label: x.def.label, why: `${x.pct}% of limit` }));
+  return { include, exclude };
+}

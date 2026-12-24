@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentType } from "react";
-import { Atom, BookOpen, ClipboardList, Compass, LineChart, UtensilsCrossed } from "lucide-react";
+import { Apple, ClipboardList, Compass, GraduationCap, LineChart, UtensilsCrossed } from "lucide-react";
 import { useStore, View } from "@/lib/store";
 import { GoalBoardIcon } from "./GoalBoardIcon";
 
@@ -10,10 +10,10 @@ const ITEMS: { id: View; label: string; Icon: ComponentType<{ size?: number | st
   { id: "log", label: "Log", Icon: ClipboardList },
   { id: "plan", label: "Meal Plan", Icon: UtensilsCrossed },
   { id: "insights", label: "Insights & Graphs", Icon: LineChart },
-  { id: "nutrients", label: "Nutrient Breakdown", Icon: Atom },
+  { id: "nutrients", label: "Nutrient Breakdown", Icon: Apple },
   { id: "goal", label: "Goal", Icon: GoalBoardIcon },
   { id: "why", label: "My Why", Icon: Compass },
-  { id: "guide", label: "Guide", Icon: BookOpen },
+  { id: "guide", label: "Guide", Icon: GraduationCap },
 ];
 
 export function Dock() {
