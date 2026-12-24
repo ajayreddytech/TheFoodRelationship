@@ -1,10 +1,38 @@
 "use client";
 
-import { useState } from "react";
+import { type TextareaHTMLAttributes, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, Pencil, Plus, Trash2 } from "lucide-react";
 
 /** Display only: capitalises the first letter of every word. The stored text is not changed. */
 const capEachWord = (s: string) => s.replace(/(^|\s)(\p{L})/gu, (_, sp: string, c: string) => sp + c.toUpperCase());
+
+/**
+ * A text box that grows and shrinks with its text, so every line shows while you type or delete.
+ * Used for all edit boxes in the Guide and Recipes.
+ */
+export function AutoTextarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const fit = () => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  };
+  // Refit after every change to the text, and when the page width changes the wrapping.
+  useLayoutEffect(fit, [props.value]);
+  useEffect(() => {
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+  return (
+    <textarea
+      {...props}
+      ref={ref}
+      rows={1}
+      className={`${props.className ?? ""} resize-none overflow-hidden`}
+    />
+  );
+}
 
 /** The Edit / Done toggle, icon only. Put it in a section header (Section `right`) and pass the same state to EditableList with toolbar={false}. */
 export function EditToggle({ manage, onToggle }: { manage: boolean; onToggle: () => void }) {
@@ -62,7 +90,7 @@ export function EditableList({ items, onAdd, onEdit, onRemove, numbered, layout 
             {centered ? null : numbered ? <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand/15 text-xs font-bold text-brand">{i + 1}</span> : <span className="text-brand" aria-hidden>●</span>}
             {manage ? (
               <>
-                <textarea aria-label={`Edit item ${i + 1}`} rows={2} className="input min-w-0 flex-1 !py-1.5 text-sm" value={drafts[i] ?? t}
+                <AutoTextarea aria-label={`Edit item ${i + 1}`} className="input min-w-0 flex-1 !py-1.5 text-sm" value={drafts[i] ?? t}
                   onChange={(e) => setDrafts((d) => ({ ...d, [i]: e.target.value }))} onBlur={() => commit(i, t)} />
                 <button aria-label="Delete" className="shrink-0 self-center text-subtle hover:text-bad" onClick={() => remove(i)}><Trash2 size={14} /></button>
               </>

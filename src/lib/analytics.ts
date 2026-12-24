@@ -251,7 +251,7 @@ export function periodAdvice(aggs: NutrientAgg[], items: FoodItem[]): PeriodAdvi
   const include = scored
     .filter((x) => !x.def.limit)
     .sort((a, b) => rank(a) - rank(b) || a.ratio - b.ratio)
-    .slice(0, 6)
+    .slice(0, 10)
     .map((x) => {
       const picks = (FOOD_IDEAS[x.def.key] ?? []).filter((f) => !hasEaten(f)).slice(0, 2);
       return {
@@ -264,7 +264,7 @@ export function periodAdvice(aggs: NutrientAgg[], items: FoodItem[]): PeriodAdvi
   const exclude = scored
     .filter((x) => x.def.limit)
     .sort((a, b) => rank(a) - rank(b) || b.ratio - a.ratio)
-    .slice(0, 6)
+    .slice(0, 10)
     .map((x) => {
       const top = topSources(items, x.def.key, 1).sources[0];
       return top

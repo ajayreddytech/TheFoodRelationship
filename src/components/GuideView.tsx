@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, ChevronDown, HelpCircle, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useContent } from "@/lib/contentStore";
 import { PageHeader, Section } from "./ui";
-import { EditableList, EditToggle } from "./EditableList";
+import { AutoTextarea, EditableList, EditToggle } from "./EditableList";
 import { CenterSelect } from "./CenterSelect";
 import { accentFor } from "@/lib/sectionTheme";
 
@@ -66,7 +66,7 @@ export function GuideView() {
           {manage && edit && (
             <div className="mb-3 space-y-2 rounded-xl border border-brand/40 bg-muted/40 p-3">
               <input aria-label="Question" autoFocus className="input" placeholder="What if…" value={edit.q} onChange={(e) => setEdit({ ...edit, q: e.target.value })} />
-              <textarea aria-label="Answer" rows={3} className="input" placeholder="Answer" value={edit.a} onChange={(e) => setEdit({ ...edit, a: e.target.value })} />
+              <AutoTextarea aria-label="Answer" className="input" placeholder="Answer" value={edit.a} onChange={(e) => setEdit({ ...edit, a: e.target.value })} />
               <div className="flex gap-2"><button className="btn-primary" onClick={saveFaq} disabled={!edit.q.trim() || !edit.a.trim()}><Check size={16} />Save</button><button className="btn-ghost" onClick={() => setEdit(null)}><X size={16} />Cancel</button></div>
             </div>
           )}
@@ -75,11 +75,11 @@ export function GuideView() {
               manage ? (
                 <div key={i} className="space-y-2 rounded-xl border border-line bg-muted/40 p-3">
                   <div className="flex items-start gap-2">
-                    <input aria-label={`Question ${i + 1}`} className="input min-w-0 flex-1 !py-1.5 text-sm font-semibold" value={faqDraft[i]?.q ?? f.q}
+                    <AutoTextarea aria-label={`Question ${i + 1}`} className="input min-w-0 flex-1 !py-1.5 text-sm font-semibold" value={faqDraft[i]?.q ?? f.q}
                       onChange={(e) => setFaqDraft((d) => ({ ...d, [i]: { ...d[i], q: e.target.value } }))} onBlur={() => commitFaq(i)} />
                     <button aria-label="Delete question" className="mt-2 shrink-0 text-subtle hover:text-bad" onClick={() => removeFaqItem(i)}><Trash2 size={14} /></button>
                   </div>
-                  <textarea aria-label={`Answer ${i + 1}`} rows={3} className="input text-sm" value={faqDraft[i]?.a ?? f.a}
+                  <AutoTextarea aria-label={`Answer ${i + 1}`} className="input text-sm" value={faqDraft[i]?.a ?? f.a}
                     onChange={(e) => setFaqDraft((d) => ({ ...d, [i]: { ...d[i], a: e.target.value } }))} onBlur={() => commitFaq(i)} />
                 </div>
               ) : (
